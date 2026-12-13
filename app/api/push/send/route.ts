@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { getCaller, isAdmin } from '@/lib/server-auth'
 import webPush from 'web-push'
 import { sendToToken } from '@/lib/apns'
 import { sendToToken as sendFcm } from '@/lib/fcm'
@@ -17,7 +18,15 @@ webPush.setVapidDetails(
 
 export async function POST(request: Request) {
   try {
+    const caller = await getCaller(request, supabase)
+    if (!caller) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+
     const { client_id, title, body, type = 'alert', url } = await request.json()
+
+    // Members may only notify themselves; admins may notify anyone.
+    if (!isAdmin(caller) && String(caller.id) !== String(client_id)) {
+      return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
+    }
 
     // ── 1. Web Push (browser / Android / PWA) — unchanged ──────
     const { data: subs } = await supabase

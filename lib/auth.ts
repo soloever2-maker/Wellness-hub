@@ -158,7 +158,7 @@ export async function loginUser(phoneOrEmail: string, password: string) {
             if (!endpoint || !keys) return
             return fetch('/api/push/subscribe', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` },
               body: JSON.stringify({ endpoint, p256dh: keys.p256dh, auth: keys.auth, client_id: profile.id }),
             })
           })

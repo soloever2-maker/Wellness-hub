@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { ArrowLeft, Send, Megaphone, Loader2, CheckCircle, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { authJsonHeaders } from '@/lib/auth-headers'
 
 type Audience = 'all' | 'active' | 'expiring'
 
@@ -73,7 +74,7 @@ export default function AdminBroadcastPage() {
       // Call the push broadcast API
       const res = await fetch('/api/push/broadcast', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await authJsonHeaders(),
         body: JSON.stringify({
           clientIds,
           title: title || '📢 Message from Enjy',

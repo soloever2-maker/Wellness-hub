@@ -10,6 +10,7 @@ import {
 import { AdminBottomNav } from '@/components/admin-bottom-nav'
 import { ConfirmModal } from '@/components/confirm-modal'
 import { supabase } from '@/lib/supabase'
+import { authJsonHeaders } from '@/lib/auth-headers'
 import Image from 'next/image'
 
 type Retreat = {
@@ -177,7 +178,7 @@ export default function AdminRetreatsPage() {
 
       await fetch('/api/push/broadcast', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await authJsonHeaders(),
         body: JSON.stringify({
           clientIds,
           title: '✨ New Retreat Announced',
