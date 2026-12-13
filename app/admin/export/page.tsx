@@ -140,14 +140,14 @@ export default function AdminExportPage() {
       if (type === 'bookings' || type === 'full') {
         let q = supabase
           .from('bookings')
-          .select('status, created_at, client:users(full_name, phone), session:class_sessions(start_time, class_type:class_types(name))')
-          .order('created_at', { ascending: false })
-        if (startISO) q = q.gte('created_at', startISO)
-        if (endISO) q = q.lt('created_at', endISO)
+          .select('status, booked_at, client:users(full_name, phone), session:class_sessions(start_time, class_type:class_types(name))')
+          .order('booked_at', { ascending: false })
+        if (startISO) q = q.gte('booked_at', startISO)
+        if (endISO) q = q.lt('booked_at', endISO)
         const { data: bookings } = await q
 
         const bookingsData = (bookings || []).map(b => ({
-          'Date': new Date(b.created_at).toLocaleDateString('en-GB'),
+          'Date': new Date(b.booked_at).toLocaleDateString('en-GB'),
           'Client Name': (b.client as any)?.full_name || '—',
           'Phone': (b.client as any)?.phone || '—',
           'Class': (b.session as any)?.class_type?.name || '—',

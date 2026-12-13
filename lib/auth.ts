@@ -221,17 +221,54 @@ export async function logoutUser() {
 }
 
 // ── GET CURRENT USER ─────────────────────────────────────────
+// Many components on one screen ask for the signed-in profile at the same
+// time (home alone asked ~7 times). Share one request and keep the result
+// for a few seconds; it is dropped on any sign-in/sign-out and after the
+// member edits their own profile (invalidateCurrentUser).
+const PROFILE_TTL_MS = 15_000
+let profileCache: { authId: string; at: number; promise: Promise<any> } | null = null
+
+export function invalidateCurrentUser() {
+  profileCache = null
+}
+
+if (typeof window !== 'undefined') {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+      invalidateCurrentUser()
+    }
+  })
+}
+
 export async function getCurrentUser() {
   const { data: { session } } = await supabase.auth.getSession()
-  if (!session) return null
+  if (!session) {
+    profileCache = null
+    return null
+  }
 
-  const { data: profile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('auth_id', session.user.id)
-    .single()
+  const authId = session.user.id
+  const now = Date.now()
+  if (profileCache && profileCache.authId === authId && now - profileCache.at < PROFILE_TTL_MS) {
+    return profileCache.promise
+  }
 
-  return profile || null
+  const promise = (async () => {
+    const { data: profile } = await supabase
+      .from('users')
+      .select('*')
+      .eq('auth_id', authId)
+      .single()
+    return profile || null
+  })()
+
+  profileCache = { authId, at: now, promise }
+  // Never keep a failed or empty lookup
+  promise.then(
+    (profile) => { if (!profile && profileCache?.promise === promise) profileCache = null },
+    () => { if (profileCache?.promise === promise) profileCache = null },
+  )
+  return promise
 }
 
 // ── GET SESSION ──────────────────────────────────────────────

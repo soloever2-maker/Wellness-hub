@@ -68,7 +68,7 @@ export function LoginSplash({ onFinished, userName }: LoginSplashProps) {
             }}
           />
           <div className="relative" style={{ filter: 'brightness(0) invert(1)', opacity: 0.95 }}>
-            <Image src="/icon.png" alt="" width={120} height={120} className="object-contain" priority />
+            <Image src="/icon-loader.png" alt="" width={120} height={120} className="object-contain" priority />
           </div>
         </div>
 

@@ -78,25 +78,44 @@ export function FloatingBg() {
       ctx.stroke(); ctx.restore()
     }
 
-    const animate = () => {
+    // Throttled to ~30fps and paused while the app is in the background,
+    // so the background no longer drains battery. Movement is scaled by
+    // elapsed time, so the particles drift at exactly the same speed as before.
+    const FRAME_MS = 1000 / 30
+    let last = 0
+    const animate = (now: number) => {
+      animRef.current = requestAnimationFrame(animate)
+      if (last && now - last < FRAME_MS) return
+      const step = last ? Math.min((now - last) / (1000 / 60), 4) : 1
+      last = now
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       particles.forEach(p => {
         if (p.type === 0) drawLotus(p.x, p.y, p.size, p.opacity, p.rotation, p.color)
         else if (p.type === 1) drawSwirl(p.x, p.y, p.size, p.opacity, p.rotation, p.color)
         else drawInfinity(p.x, p.y, p.size, p.opacity, p.rotation, p.color)
-        p.x += p.speedX; p.y += p.speedY; p.rotation += p.rotSpeed
+        p.x += p.speedX * step; p.y += p.speedY * step; p.rotation += p.rotSpeed * step
         if (p.x < -60) p.x = window.innerWidth + 60
         if (p.x > window.innerWidth + 60) p.x = -60
         if (p.y < -60) p.y = window.innerHeight + 60
         if (p.y > window.innerHeight + 60) p.y = -60
       })
+    }
+    const start = () => {
+      cancelAnimationFrame(animRef.current)
+      last = 0
       animRef.current = requestAnimationFrame(animate)
     }
-    animate()
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') cancelAnimationFrame(animRef.current)
+      else start()
+    }
+    start()
+    document.addEventListener('visibilitychange', handleVisibility)
 
     window.addEventListener('resize', resize)
     return () => {
       cancelAnimationFrame(animRef.current)
+      document.removeEventListener('visibilitychange', handleVisibility)
       window.removeEventListener('resize', resize)
     }
   }, [isExcluded])

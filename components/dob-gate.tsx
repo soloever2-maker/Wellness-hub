@@ -13,6 +13,7 @@ import { usePathname } from 'next/navigation'
 import { CalendarDays, Loader2, ShieldCheck } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { DobSelect } from '@/components/dob-select'
+import { getCurrentUser } from '@/lib/auth'
 
 const SKIP_ROUTES = ['/login', '/privacy']
 
@@ -41,11 +42,8 @@ export function DobGate() {
     // Already verified this session — nothing to do
     if (checkedAuthId.current === session.user.id) return
 
-    const { data: user } = await supabase
-      .from('users')
-      .select('id, role, status, date_of_birth')
-      .eq('auth_id', session.user.id)
-      .maybeSingle()
+    // Shared with the rest of the app (one profile request per screen)
+    const user = await getCurrentUser()
 
     if (!user || user.role !== 'client' || user.status !== 'approved') {
       checkedAuthId.current = session.user.id

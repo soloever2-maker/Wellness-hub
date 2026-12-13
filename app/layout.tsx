@@ -5,7 +5,6 @@ import './globals.css'
 import { PWAInit } from '@/components/pwa-init'
 import { AppUpdateBanner } from '@/components/app-update-banner'
 import { AuthGuard } from '@/components/auth-guard'
-import { PageTransition } from '@/components/page-transition'
 import { BackHandler } from '@/components/back-handler'
 import { FloatingBg } from '@/components/floating-bg'
 import { DobGate } from '@/components/dob-gate'
@@ -51,9 +50,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <PWAInit />
         <AppUpdateBanner />
         <AuthGuard>
-          <PageTransition>
-            {children}
-          </PageTransition>
+          {children}
           <BackHandler />
           <DobGate />
           {process.env.NODE_ENV === 'production' && <Analytics />}

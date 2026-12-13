@@ -15,7 +15,7 @@ const sizeMap = {
 
 export function Logo({ variant = 'full', size = 'md', className = '' }: LogoProps) {
   const { w, h } = sizeMap[size]
-  const src = variant === 'icon' ? '/icon.png' : '/logo.png'
+  const src = variant === 'icon' ? '/icon-loader.png' : '/logo-sm.png'
 
   return (
     <Image

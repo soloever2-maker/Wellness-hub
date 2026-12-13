@@ -39,7 +39,7 @@ function FloatingParticles() {
       canvas.height = window.innerHeight * dpr
       canvas.style.width = window.innerWidth + 'px'
       canvas.style.height = window.innerHeight + 'px'
-      ctx.scale(dpr, dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     resize()
 
@@ -90,24 +90,45 @@ function FloatingParticles() {
       ctx.stroke(); ctx.restore()
     }
 
-    let animId: number
-    const animate = () => {
+    // Same as the app background: ~30fps, paused in the background,
+    // movement scaled by elapsed time so the speed looks the same.
+    const FRAME_MS = 1000 / 30
+    let animId = 0
+    let last = 0
+    const animate = (now: number) => {
+      animId = requestAnimationFrame(animate)
+      if (last && now - last < FRAME_MS) return
+      const step = last ? Math.min((now - last) / (1000 / 60), 4) : 1
+      last = now
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       particles.forEach(p => {
         if (p.type === 0) drawLotus(p.x, p.y, p.size, p.opacity, p.rotation, p.color)
         else if (p.type === 1) drawSwirl(p.x, p.y, p.size, p.opacity, p.rotation, p.color)
         else drawInfinity(p.x, p.y, p.size, p.opacity, p.rotation, p.color)
-        p.x += p.speedX; p.y += p.speedY; p.rotation += p.rotSpeed
+        p.x += p.speedX * step; p.y += p.speedY * step; p.rotation += p.rotSpeed * step
         if (p.x < -60) p.x = window.innerWidth + 60
         if (p.x > window.innerWidth + 60) p.x = -60
         if (p.y < -60) p.y = window.innerHeight + 60
         if (p.y > window.innerHeight + 60) p.y = -60
       })
+    }
+    const start = () => {
+      cancelAnimationFrame(animId)
+      last = 0
       animId = requestAnimationFrame(animate)
     }
-    animate()
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') cancelAnimationFrame(animId)
+      else start()
+    }
+    start()
+    document.addEventListener('visibilitychange', handleVisibility)
     window.addEventListener('resize', resize)
-    return () => { cancelAnimationFrame(animId); window.removeEventListener('resize', resize) }
+    return () => {
+      cancelAnimationFrame(animId)
+      document.removeEventListener('visibilitychange', handleVisibility)
+      window.removeEventListener('resize', resize)
+    }
   }, [])
 
   return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-0" />
@@ -349,7 +370,7 @@ export default function LoginPage() {
             {/* Logo */}
             <div className="pt-8 pb-6 flex flex-col items-center">
               <div style={{ mixBlendMode: 'multiply' }}>
-                <Image src="/logo.png" alt="Align with Enjy" width={220} height={220} className="object-contain" priority />
+                <Image src="/logo-sm.png" alt="Align with Enjy" width={220} height={220} className="object-contain" priority />
               </div>
             </div>
 
