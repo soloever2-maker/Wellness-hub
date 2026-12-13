@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { getCaller, isAdmin } from '@/lib/server-auth'
 import webPush from 'web-push'
 import { sendApnsBroadcast } from '@/lib/apns'
 import { sendFcmBroadcast } from '@/lib/fcm'
@@ -17,6 +18,10 @@ webPush.setVapidDetails(
 
 export async function POST(request: Request) {
   try {
+    const caller = await getCaller(request, supabase)
+    if (!caller) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+    if (!isAdmin(caller)) return NextResponse.json({ error: 'Not authorized' }, { status: 403 })
+
     const { clientIds, title, body } = await request.json()
 
     if (!clientIds?.length || !body) {

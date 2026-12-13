@@ -7,6 +7,7 @@ import { ConfirmModal } from '@/components/confirm-modal'
 import { AdminBottomNav } from '@/components/admin-bottom-nav'
 import { UserMenu } from '@/components/user-menu'
 import { supabase } from '@/lib/supabase'
+import { authJsonHeaders } from '@/lib/auth-headers'
 
 type Client = {
   id: string
@@ -309,7 +310,7 @@ function AdminClientsPageInner() {
     // Notify client their package is active
     fetch('/api/push/send', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authJsonHeaders(),
       body: JSON.stringify({
         client_id: selectedClient.id,
         title: '🎉 Package Ready — Book Now!',

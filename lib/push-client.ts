@@ -4,6 +4,8 @@
 //   • Inside the iOS Capacitor shell → native APNs via the
 //     PushNotifications plugin injected by Capacitor into the page.
 
+import { authJsonHeaders } from './auth-headers'
+
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!
 const NATIVE_TOKEN_KEY = 'apns_device_token'
 
@@ -199,7 +201,7 @@ async function subscribeNative(Push: any, clientId: string): Promise<{ ok: boole
     // 3. Save token to server
     const res = await fetch('/api/push/register-device', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authJsonHeaders(),
       body: JSON.stringify({ token, client_id: clientId, platform: getNativePlatform() || 'ios' }),
     })
     if (!res.ok) throw new Error('Failed to save device token')
@@ -230,7 +232,7 @@ async function subscribeWeb(clientId: string): Promise<{ ok: boolean; error?: st
 
     const res = await fetch('/api/push/subscribe', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authJsonHeaders(),
       body: JSON.stringify({ endpoint, p256dh: keys.p256dh, auth: keys.auth, client_id: clientId }),
     })
 

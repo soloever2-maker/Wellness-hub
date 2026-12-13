@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react'
 import { Calendar, X, Loader2, MapPin, CheckCircle2, AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { authJsonHeaders } from '@/lib/auth-headers'
 import { getCurrentUser } from '@/lib/auth'
 import { checkStudioProximity, checkInWindowStart, checkInWindowEnd } from '@/lib/geo'
 import { NoticeModal } from '@/components/notice-modal'
@@ -152,7 +153,7 @@ export function UpcomingBookingsList() {
       // Waitlist cascade
       fetch('/api/waitlist/promote', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await authJsonHeaders(),
         body: JSON.stringify({ session_id: sessionId }),
       }).catch(() => {})
 

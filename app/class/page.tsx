@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { authJsonHeaders } from '@/lib/auth-headers'
 import { getCurrentUser } from '@/lib/auth'
 import { playSingingBowl } from '@/lib/sounds'
 import { startAmbientTrack, stopAmbientTrack, isAmbientPlaying } from '@/lib/ambient-tracks'
@@ -158,16 +159,16 @@ function ClassPageInner() {
   const finishBookingSuccess = (newBookedCount: number | null, newRemaining: number | null) => {
     // Low balance notification — last session remaining
     if (newRemaining === 1) {
-      fetch('/api/push/send', {
+      authJsonHeaders().then(headers => fetch('/api/push/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           client_id: userId,
           title: '⚠️ Last Session!',
           body: 'You have 1 session left in your package. Tap to renew before it runs out!',
           type: 'low_balance',
         }),
-      }).catch(() => {})
+      })).catch(() => {})
     }
 
     playSingingBowl(0.5)

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { getCaller } from '@/lib/server-auth'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -9,8 +10,13 @@ const supabase = createClient(
 // Save push subscription
 export async function POST(request: Request) {
   try {
+    const caller = await getCaller(request, supabase)
+    if (!caller) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+
     const body = await request.json()
-    const { endpoint, p256dh, auth, client_id } = body
+    const { endpoint, p256dh, auth } = body
+    // Always the signed-in member — never a client_id sent by the browser
+    const client_id = caller.id
 
     if (!endpoint || !client_id) {
       return NextResponse.json({ error: 'Missing endpoint or client_id' }, { status: 400 })

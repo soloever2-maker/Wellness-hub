@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { getCaller } from '@/lib/server-auth'
 
 // ── Register / unregister a native device token (APNs) ────────
 // Mirrors /api/push/subscribe but for the iOS shell.
@@ -12,7 +13,12 @@ const supabase = createClient(
 // Save device token
 export async function POST(request: Request) {
   try {
-    const { token, client_id, platform = 'ios' } = await request.json()
+    const caller = await getCaller(request, supabase)
+    if (!caller) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+
+    const { token, platform = 'ios' } = await request.json()
+    // Always the signed-in member — never a client_id sent by the app
+    const client_id = caller.id
 
     if (!token || !client_id) {
       return NextResponse.json({ error: 'Missing token or client_id' }, { status: 400 })

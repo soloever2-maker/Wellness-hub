@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { getCaller } from '@/lib/server-auth'
 import webPush from 'web-push'
 import { sendApnsToClient } from '@/lib/apns'
 import { sendFcmToClient } from '@/lib/fcm'
@@ -17,7 +18,11 @@ webPush.setVapidDetails(
 
 export async function POST(request: Request) {
   try {
+    const caller = await getCaller(request, supabase)
+    if (!caller) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+
     const { session_id } = await request.json()
+    if (!session_id) return NextResponse.json({ error: 'Missing session_id' }, { status: 400 })
 
     // First person on waitlist
     const { data: waitlisted } = await supabase
