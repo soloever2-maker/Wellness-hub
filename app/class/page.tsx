@@ -203,50 +203,6 @@ function ClassPageInner() {
     }).catch(() => {})
   }
 
-  // ── Legacy client-side flow — used ONLY if the book_class DB function
-  //    hasn't been created yet (migration not applied). Not atomic, but
-  //    keeps the app working during the transition.
-  const legacyBook = async () => {
-    if (!session || !selectedPackageId || !userId) return
-    // Best-effort capacity check (not race-proof — that's why the RPC exists)
-    const { count: liveCount } = await supabase
-      .from('bookings')
-      .select('id', { count: 'exact', head: true })
-      .eq('session_id', session.id)
-      .eq('status', 'confirmed')
-
-    if (liveCount !== null && liveCount >= session.max_capacity) {
-      setSession({ ...session, booked_count: liveCount })
-      setSpotsLeft(0) // isFull becomes true → the Join Waitlist UI takes over
-      setStatus('idle')
-      return
-    }
-
-    const { error } = await supabase.from('bookings').insert({
-      session_id: session.id,
-      client_id: userId,
-      client_package_id: selectedPackageId,
-      status: 'confirmed',
-    })
-    if (error) throw error
-
-    // Best-effort counter update (may be blocked by RLS — harmless)
-    await supabase.from('class_sessions')
-      .update({ booked_count: (liveCount ?? session.booked_count) + 1 })
-      .eq('id', session.id)
-
-    const pkg = myPackages.find(p => p.id === selectedPackageId)
-    let newRemaining: number | null = null
-    if (pkg) {
-      newRemaining = pkg.sessions_remaining - 1
-      await supabase.from('client_packages')
-        .update({ sessions_remaining: newRemaining })
-        .eq('id', selectedPackageId)
-    }
-
-    finishBookingSuccess((liveCount ?? session.booked_count) + 1, newRemaining)
-  }
-
   const handleBook = async () => {
     if (!session || !selectedPackageId || !userId) return
     // Revalidate at click time — the user may have left the page open
@@ -263,8 +219,6 @@ function ClassPageInner() {
       })
 
       if (error) {
-        // Function not deployed yet → keep the app working with the old flow
-        if ((error as any).code === 'PGRST202') { await legacyBook(); return }
         throw error
       }
 

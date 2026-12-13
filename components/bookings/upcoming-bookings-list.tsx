@@ -116,37 +116,6 @@ export function UpcomingBookingsList() {
         setConfirmCancel(null)
         return
       }
-    } else if ((rpcError as any).code === 'PGRST202') {
-      // Function not deployed yet → legacy client-side flow
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status: 'cancelled' })
-        .eq('id', bookingId)
-
-      if (!error) {
-        ok = true
-        // Refund the session credit back to the package it was booked with
-        if (booking.client_package_id) {
-          const { data: pkg } = await supabase
-            .from('client_packages')
-            .select('sessions_remaining')
-            .eq('id', booking.client_package_id)
-            .single()
-          if (pkg) {
-            await supabase.from('client_packages')
-              .update({ sessions_remaining: pkg.sessions_remaining + 1 })
-              .eq('id', booking.client_package_id)
-          }
-        }
-
-        // Decrement booked_count (best-effort)
-        const { data: session } = await supabase
-          .from('class_sessions').select('booked_count').eq('id', sessionId).single()
-        if (session && session.booked_count > 0) {
-          await supabase.from('class_sessions')
-            .update({ booked_count: session.booked_count - 1 }).eq('id', sessionId)
-        }
-      }
     }
 
     if (ok) {
@@ -191,12 +160,10 @@ export function UpcomingBookingsList() {
       }
     }
 
-    const { error } = await supabase
-      .from('bookings')
-      .update({ status: 'attended' })
-      .eq('id', bookingId)
+    const { data: checkIn, error } = await supabase.rpc('check_in_booking', { p_booking_id: bookingId })
+    const checkInStatus = (checkIn as { status?: string } | null)?.status
 
-    if (!error) {
+    if (!error && (checkInStatus === 'ok' || checkInStatus === 'already_attended')) {
       setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: 'attended' } : b))
     } else {
       setCheckInError({ id: bookingId, msg: 'Something went wrong. Please try again.' })

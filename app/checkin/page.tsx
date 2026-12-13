@@ -65,12 +65,10 @@ export default function CheckinPage() {
             return
           }
 
-          const { error } = await supabase
-            .from('bookings')
-            .update({ status: 'attended' })
-            .eq('id', inWindow.id)
+          const { data: checkIn, error } = await supabase.rpc('check_in_booking', { p_booking_id: inWindow.id })
+          const checkInStatus = (checkIn as { status?: string } | null)?.status
 
-          if (error) setResult({ state: 'error' })
+          if (error || (checkInStatus !== 'ok' && checkInStatus !== 'already_attended')) setResult({ state: 'error' })
           else setResult({ state: 'success', className, alreadyDone: false })
           return
         }

@@ -99,37 +99,24 @@ export default function MyPackagePage() {
 
     try {
       if (pkg.status === 'frozen') {
-        // Unfreeze — extend expiry by frozen days (capped by Enjy's max)
-        let frozenDays = pkg.freeze_start
-          ? Math.ceil((Date.now() - new Date(pkg.freeze_start).getTime()) / (1000 * 60 * 60 * 24))
-          : 0
-        if (maxFreezeDays !== null) frozenDays = Math.min(frozenDays, maxFreezeDays)
-        const newExpiry = new Date(pkg.expiry_date)
-        newExpiry.setDate(newExpiry.getDate() + frozenDays)
+        // Unfreeze — the server extends expiry by the frozen days (capped by Enjy's max)
+        const { data: res, error } = await supabase.rpc('unfreeze_my_package', { p_package_id: pkg.id })
+        const result = res as { status?: string; expiry_date?: string } | null
 
-        const { data: updated, error } = await supabase
-          .from('client_packages')
-          .update({ status: 'active', freeze_start: null, freeze_end: new Date().toISOString(), expiry_date: newExpiry.toISOString() })
-          .eq('id', pkg.id)
-          .select('id')
-
-        if (error || !updated?.length) {
+        if (error || result?.status !== 'ok' || !result.expiry_date) {
           setNotice({ title: 'Could Not Unfreeze', message: 'Something went wrong. Please try again or contact Enjy.' })
           setFreezing(false)
           return
         }
+        const newExpiry = new Date(result.expiry_date)
 
         setPkg({ ...pkg, status: 'active', freeze_start: null, expiry_date: newExpiry.toISOString() })
         notifyAdmins('unfreeze')
       } else {
         // Freeze
-        const { data: updated, error } = await supabase
-          .from('client_packages')
-          .update({ status: 'frozen', freeze_start: new Date().toISOString() })
-          .eq('id', pkg.id)
-          .select('id')
+        const { data: res, error } = await supabase.rpc('freeze_my_package', { p_package_id: pkg.id })
 
-        if (error || !updated?.length) {
+        if (error || (res as { status?: string } | null)?.status !== 'ok') {
           setNotice({ title: 'Could Not Freeze', message: 'Something went wrong. Please try again or contact Enjy.' })
           setFreezing(false)
           return
@@ -146,19 +133,9 @@ export default function MyPackagePage() {
     if (!pkg) return
     setCancelling(true)
     try {
-      // Expire the package
-      await supabase.from('client_packages').update({ status: 'expired' }).eq('id', pkg.id)
-
-      // Mark the most recent paid payment as refunded
-      const user = await import('@/lib/auth').then(m => m.getCurrentUser())
-      if (user) {
-        const { data: paidPmt } = await supabase.from('payments')
-          .select('id').eq('client_id', user.id).eq('status', 'paid')
-          .order('paid_at', { ascending: false }).limit(1).maybeSingle()
-        if (paidPmt) {
-          await supabase.from('payments').update({ status: 'refunded' }).eq('id', paidPmt.id)
-        }
-      }
+      // Expire the package (server checks it is this member's own package)
+      const { data: res, error } = await supabase.rpc('cancel_my_package', { p_package_id: pkg.id })
+      if (error || (res as { status?: string } | null)?.status !== 'ok') throw error || new Error('Cancel failed')
       setPkg(null)
     } catch (err) {
       console.error('Cancel package failed:', err)
