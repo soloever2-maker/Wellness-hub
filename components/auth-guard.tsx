@@ -34,7 +34,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       approvalCache.current = null
       if (!PUBLIC_ROUTES.includes(pathname)) {
         setAuthorized(false)
-        router.replace('/login')
+        // Remember where they were going (e.g. a class opened from the
+        // website) so login can bring them back there.
+        const target = pathname + (typeof window !== 'undefined' ? window.location.search : '')
+        router.replace(target && target !== '/' ? `/login?next=${encodeURIComponent(target)}` : '/login')
       } else {
         setAuthorized(true)
       }

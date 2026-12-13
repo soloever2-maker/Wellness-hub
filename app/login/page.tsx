@@ -134,6 +134,15 @@ function FloatingParticles() {
   return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-0" />
 }
 
+// Where to go after login when the member was sent here from another
+// page (e.g. a class link on the website). Only same-site paths.
+function nextPathFromUrl(): string | null {
+  if (typeof window === 'undefined') return null
+  const next = new URLSearchParams(window.location.search).get('next')
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\') || next.startsWith('/login')) return null
+  return next
+}
+
 export default function LoginPage() {
   const router = useRouter()
   const [mode, setMode] = useState<Mode>('login')
@@ -273,7 +282,7 @@ export default function LoginPage() {
         // marks it seen). Routing only — the Profile page owns the flag,
         // so a failed render can never burn it.
         const welcomedDb = ((user as any).preferences as Record<string, boolean> | null)?.welcomed === true
-        setSplashRedirect(welcomedDb ? '/' : '/profile')
+        setSplashRedirect(welcomedDb ? (nextPathFromUrl() || '/') : '/profile')
       }
       setShowSplash(true)
     } catch (err: unknown) {
@@ -309,7 +318,7 @@ export default function LoginPage() {
         // marks it seen). Routing only — the Profile page owns the flag,
         // so a failed render can never burn it.
         const welcomedDb = ((user as any).preferences as Record<string, boolean> | null)?.welcomed === true
-        setSplashRedirect(welcomedDb ? '/' : '/profile')
+        setSplashRedirect(welcomedDb ? (nextPathFromUrl() || '/') : '/profile')
       }
       setShowSplash(true)
     } catch (err: unknown) {
