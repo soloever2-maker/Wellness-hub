@@ -1,3 +1,4 @@
+import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { updateStoredBiometricPassword } from './biometric'
 
@@ -124,10 +125,19 @@ export async function loginUser(phoneOrEmail: string, password: string) {
   }
   if (!data.user) throw new Error('Login failed')
 
+  return finishLogin(data.user.id, data.session)
+}
+
+// ── AFTER SIGN-IN ────────────────────────────────────────────
+// Shared by password login and passkey (fingerprint / Face) login:
+// loads the profile, enforces approval, and moves push to this account.
+export async function finishLogin(authUserId: string, session: Session | null) {
+  const data = { session }
+
   const { data: profile, error: profileError } = await supabase
     .from('users')
     .select('*')
-    .eq('auth_id', data.user.id)
+    .eq('auth_id', authUserId)
     .single()
 
   if (profileError) throw new Error('User profile not found')

@@ -608,7 +608,7 @@ export default function ProfilePage() {
                       setBiometricError('Wrong password. Please try again.')
                       return
                     }
-                    // Then register biometric — store password behind biometric gate
+                    // Then register biometric (app: secure device store; browser: passkey)
                     const success = await registerBiometric(authEmail, biometricPassword)
                     if (success) {
                       setBiometricEnabled(true)

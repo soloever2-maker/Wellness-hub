@@ -16,7 +16,11 @@ import {
   getSavedEmail,
   getCredentialsViaBiometric,
   updateStoredBiometricPassword,
+  isWebPasskeyMode,
+  hasLegacyWebBiometric,
+  LEGACY_WEB_BIOMETRIC_MESSAGE,
 } from '@/lib/biometric'
+import { signInWithPasskey } from '@/lib/passkey'
 
 type Mode = 'login' | 'register' | 'pending' | 'forgot'
 
@@ -200,7 +204,7 @@ export default function LoginPage() {
   }
 
   useEffect(() => {
-    setShowBiometric(isBiometricSupported() && isBiometricReady())
+    setShowBiometric(isBiometricSupported() && (isBiometricReady() || hasLegacyWebBiometric()))
   }, [])
 
   const contentRef = useRef<HTMLDivElement>(null)
@@ -262,9 +266,19 @@ export default function LoginPage() {
   const handleBiometricLogin = async () => {
     setBiometricLoading(true); setError('')
     try {
-      const result = await getCredentialsViaBiometric()
-      if (!result.ok) { setError(result.error); setBiometricLoading(false); return }
-      const { user } = await loginUser(result.email, result.password)
+      let user: any
+      if (isWebPasskeyMode()) {
+        // Browser: server-verified passkey, no stored password
+        if (hasLegacyWebBiometric()) { setError(LEGACY_WEB_BIOMETRIC_MESSAGE); setBiometricLoading(false); return }
+        const result = await signInWithPasskey()
+        if (!result.ok) { setError(result.error); setBiometricLoading(false); return }
+        user = result.user
+      } else {
+        // Native app: saved login behind the device biometric gate
+        const result = await getCredentialsViaBiometric()
+        if (!result.ok) { setError(result.error); setBiometricLoading(false); return }
+        user = (await loginUser(result.email, result.password)).user
+      }
       playSingingBowl(0.5)
       setSplashName(user.full_name?.split(' ')[0] || '')
       if (user.role === 'admin') {
