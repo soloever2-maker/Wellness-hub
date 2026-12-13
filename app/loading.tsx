@@ -9,10 +9,10 @@ export default function Loading() {
       <div className="flex flex-col items-center gap-5">
         {/* App logo */}
         <div className="animate-pulse" style={{ mixBlendMode: 'multiply', animationDuration: '2s' }}>
-          <Image src="/icon.png" alt="" width={100} height={100} className="object-contain" priority />
+          <Image src="/icon-loader.png" alt="" width={100} height={100} className="object-contain" priority />
         </div>
 
-        {/* Loading bar (matches page-transition style) */}
+        {/* Loading bar */}
         <div className="w-32 h-1 bg-[#006D77]/10 rounded-full overflow-hidden">
           <div
             className="h-full bg-gradient-to-r from-[#006D77] to-[#B8612A] rounded-full animate-loading-bar"

@@ -5,7 +5,7 @@ import { ChevronRight, Phone, MapPin, Camera, Info, LogOut, MessageCircle, X, Ch
 import { BottomNav } from '@/components/bottom-nav'
 import { Logo } from '@/components/logo'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { logoutUser, getCurrentUser } from '@/lib/auth'
+import { logoutUser, getCurrentUser, invalidateCurrentUser } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { isPushSupported, isPushEnabled, subscribeToPush, unsubscribeFromPush } from '@/lib/push-client'
 import { playTing, playSingingBowl } from '@/lib/sounds'
@@ -137,6 +137,7 @@ export default function ProfilePage() {
 
       if (error) throw new Error(error.message)
 
+      invalidateCurrentUser()
       setProfile({ ...editForm })
       setIsEditing(false)
     } catch (err: unknown) {
@@ -214,7 +215,7 @@ export default function ProfilePage() {
         .from('users')
         .update({ avatar_url: base64 })
         .eq('id', profile.userId)
-      if (!error) setAvatarUrl(base64)
+      if (!error) { invalidateCurrentUser(); setAvatarUrl(base64) }
       else console.error('Avatar save error:', error)
     } catch (err) {
       console.error('Avatar upload error:', err)
@@ -495,6 +496,7 @@ export default function ProfilePage() {
                             const prefs = (current?.preferences as Record<string, boolean>) || {}
                             prefs[item.prefKey] = newVal
                             await supabase.from('users').update({ preferences: prefs }).eq('id', profile.userId)
+                            invalidateCurrentUser()
                           }
                         }}
                         className={`w-10 h-5 rounded-full transition-colors relative ${reminders[item.key] ? 'bg-[#006D77]' : 'bg-gray-200'}`}

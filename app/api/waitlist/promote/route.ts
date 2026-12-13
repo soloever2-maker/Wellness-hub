@@ -24,15 +24,49 @@ export async function POST(request: Request) {
     const { session_id } = await request.json()
     if (!session_id) return NextResponse.json({ error: 'Missing session_id' }, { status: 400 })
 
-    // First person on waitlist
-    const { data: waitlisted } = await supabase
+    // The class must still be upcoming, not cancelled, and have a free spot
+    const { data: classSession } = await supabase
+      .from('class_sessions')
+      .select('start_time, max_capacity, booked_count, is_cancelled')
+      .eq('id', session_id)
+      .maybeSingle()
+    if (
+      !classSession ||
+      classSession.is_cancelled ||
+      new Date(classSession.start_time).getTime() <= Date.now() ||
+      (classSession.booked_count ?? 0) >= (classSession.max_capacity ?? 0)
+    ) {
+      return NextResponse.json({ promoted: false })
+    }
+
+    // First person on the waitlist (in the order they joined) who isn't
+    // already booked into this class
+    const { data: queue } = await supabase
       .from('waitlist')
       .select('id, client_id')
       .eq('session_id', session_id)
       .eq('status', 'waiting')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle()
+      .order('joined_at', { ascending: true })
+      .limit(20)
+
+    let waitlisted: { id: string; client_id: string } | null = null
+    for (const entry of queue || []) {
+      const { data: existing } = await supabase
+        .from('bookings')
+        .select('id')
+        .eq('session_id', session_id)
+        .eq('client_id', entry.client_id)
+        .neq('status', 'cancelled')
+        .limit(1)
+        .maybeSingle()
+      if (existing) {
+        // Already in the class (booked directly) — take them off the waitlist
+        await supabase.from('waitlist').update({ status: 'booked' }).eq('id', entry.id)
+        continue
+      }
+      waitlisted = entry
+      break
+    }
 
     if (!waitlisted) return NextResponse.json({ promoted: false })
 
@@ -64,8 +98,8 @@ export async function POST(request: Request) {
         .eq('id', pkg.id)
     }
 
-    // Mark as promoted in waitlist
-    await supabase.from('waitlist').update({ status: 'promoted' }).eq('id', waitlisted.id)
+    // Mark as booked in the waitlist ('promoted' is not an allowed status)
+    await supabase.from('waitlist').update({ status: 'booked' }).eq('id', waitlisted.id)
 
     // Get session info for notification
     const { data: session } = await supabase

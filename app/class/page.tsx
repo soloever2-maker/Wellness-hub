@@ -266,11 +266,23 @@ function ClassPageInner() {
     if (new Date(session.start_time).getTime() <= Date.now()) { setIsPast(true); return }
     setStatus('loading')
     try {
-      await supabase.from('waitlist').insert({
+      const { error } = await supabase.from('waitlist').insert({
         session_id: session.id,
         client_id: userId,
         status: 'waiting',
       })
+      if (error) {
+        // 23505 = an entry for this class already exists; it only counts
+        // if that entry is still waiting
+        if (error.code !== '23505') { setStatus('error'); return }
+        const { data: existing } = await supabase
+          .from('waitlist')
+          .select('status')
+          .eq('session_id', session.id)
+          .eq('client_id', userId)
+          .maybeSingle()
+        if (existing?.status !== 'waiting') { setStatus('error'); return }
+      }
       setStatus('waitlisted')
     } catch {
       setStatus('error')
