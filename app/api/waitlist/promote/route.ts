@@ -50,6 +50,7 @@ export async function POST(request: Request) {
       .limit(20)
 
     let waitlisted: { id: string; client_id: string } | null = null
+    let pkg: { id: string; sessions_remaining: number } | null = null
     for (const entry of queue || []) {
       const { data: existing } = await supabase
         .from('bookings')
@@ -64,39 +65,42 @@ export async function POST(request: Request) {
         await supabase.from('waitlist').update({ status: 'booked' }).eq('id', entry.id)
         continue
       }
+      // Only someone with a usable package (active, sessions left, not
+      // expired) can take the spot. Anyone else stays on the waitlist and
+      // the next person in line is checked.
+      const { data: entryPkg } = await supabase
+        .from('client_packages')
+        .select('id, sessions_remaining')
+        .eq('client_id', entry.client_id)
+        .eq('status', 'active')
+        .gt('sessions_remaining', 0)
+        .gte('expiry_date', new Date().toISOString())
+        .order('expiry_date')
+        .limit(1)
+        .maybeSingle()
+      if (!entryPkg) continue
+
       waitlisted = entry
+      pkg = entryPkg
       break
     }
 
-    if (!waitlisted) return NextResponse.json({ promoted: false })
-
-    // Get their active package
-    const { data: pkg } = await supabase
-      .from('client_packages')
-      .select('id, sessions_remaining')
-      .eq('client_id', waitlisted.client_id)
-      .eq('status', 'active')
-      .gt('sessions_remaining', 0)
-      .order('expiry_date')
-      .limit(1)
-      .maybeSingle()
+    if (!waitlisted || !pkg) return NextResponse.json({ promoted: false })
 
     // Create confirmed booking
     const { error } = await supabase.from('bookings').insert({
       session_id,
       client_id: waitlisted.client_id,
-      client_package_id: pkg?.id || null,
+      client_package_id: pkg.id,
       status: 'confirmed',
     })
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
     // Decrement sessions_remaining
-    if (pkg) {
-      await supabase.from('client_packages')
-        .update({ sessions_remaining: pkg.sessions_remaining - 1 })
-        .eq('id', pkg.id)
-    }
+    await supabase.from('client_packages')
+      .update({ sessions_remaining: pkg.sessions_remaining - 1 })
+      .eq('id', pkg.id)
 
     // Mark as booked in the waitlist ('promoted' is not an allowed status)
     await supabase.from('waitlist').update({ status: 'booked' }).eq('id', waitlisted.id)
