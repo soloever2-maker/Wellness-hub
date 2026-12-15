@@ -289,7 +289,8 @@ export default function LoginPage() {
       const msg = err instanceof Error ? err.message : ''
       if (msg === 'PENDING') setMode('pending')
       else if (msg === 'REJECTED') setError('Your request was not approved. Contact Enjy.')
-      else setError('Wrong email or password.')
+      else if (msg === 'Wrong phone number or password.') setError(msg)
+      else setError('We couldn’t complete sign-in. Check your connection and try again.')
     } finally { setLoading(false) }
   }
 
@@ -325,7 +326,8 @@ export default function LoginPage() {
       const msg = err instanceof Error ? err.message : ''
       if (msg === 'PENDING') setMode('pending')
       else if (msg === 'REJECTED') setError('Your request was not approved.')
-      else setError('Your password changed recently — sign in with your new password once, and biometric login will work again.')
+      else if (msg === 'Wrong phone number or password.') setError('Your saved sign-in details didn’t work. Use your password or tap Forgot Password.')
+      else setError('We couldn’t complete sign-in. Check your connection and try biometrics again.')
     } finally { setBiometricLoading(false) }
   }
 

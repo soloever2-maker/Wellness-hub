@@ -13,7 +13,9 @@ const ADMIN_ONLY_ROUTES = ['/admin', '/select-role']
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
-  const [authorized, setAuthorized] = useState(false)
+  const [allowedPath, setAllowedPath] = useState<string | null>(null)
+  const [retry, setRetry] = useState(false)
+  const generation = useRef(0)
 
   // Session-scoped approval cache: the DB is asked ONCE per session,
   // not on every navigation. This keeps the strict approval gate
@@ -21,25 +23,35 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const approvalCache = useRef<{ authId: string; role: string } | null>(null)
 
   const checkSession = useCallback(async () => {
+    const attempt = ++generation.current
+    setRetry(false)
+    const unavailable = () => {
+      if (attempt !== generation.current) return
+      approvalCache.current = null
+      setAllowedPath(null)
+      setRetry(true)
+    }
     // Open routes (e.g. privacy policy) render for everyone
     if (OPEN_ROUTES.includes(pathname)) {
-      setAuthorized(true)
+      setAllowedPath(pathname)
       return
     }
 
-    // getSession() is local (no network) — instant
-    const { data: { session } } = await supabase.auth.getSession()
+    const result = await supabase.auth.getSession().catch(() => null)
+    if (attempt !== generation.current) return
+    if (!result || result.error) return unavailable()
+    const { session } = result.data
 
     if (!session) {
       approvalCache.current = null
       if (!PUBLIC_ROUTES.includes(pathname)) {
-        setAuthorized(false)
+        setAllowedPath(null)
         // Remember where they were going (e.g. a class opened from the
         // website) so login can bring them back there.
         const target = pathname + (typeof window !== 'undefined' ? window.location.search : '')
         router.replace(target && target !== '/' ? `/login?next=${encodeURIComponent(target)}` : '/login')
       } else {
-        setAuthorized(true)
+        setAllowedPath(pathname)
       }
       return
     }
@@ -49,15 +61,22 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     let cached = approvalCache.current
     if (!cached || cached.authId !== session.user.id) {
       // Only now do we block the UI while verifying
-      setAuthorized(false)
-      const user = await getCurrentUser()
-      if (!user || user.status !== 'approved') {
+      setAllowedPath(null)
+      const user = await getCurrentUser().catch(() => null)
+      if (attempt !== generation.current) return
+      // A missing profile can mean a temporary read failure. Never revoke
+      // a session or grant access based on an inconclusive result.
+      if (!user || user.auth_id !== session.user.id) return unavailable()
+      if (user.status !== 'approved') {
+        if (user.status !== 'pending' && user.status !== 'rejected') return unavailable()
         approvalCache.current = null
-        await supabase.auth.signOut()
+        const logout = await supabase.auth.signOut({ scope: 'local' }).catch(() => null)
+        if (attempt !== generation.current) return
+        if (!logout || logout.error) return unavailable()
         if (!PUBLIC_ROUTES.includes(pathname)) {
           router.replace('/login?pending=1')
         } else {
-          setAuthorized(true)
+          setAllowedPath(pathname)
         }
         return
       }
@@ -79,7 +98,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       }
     }
 
-    setAuthorized(true)
+    setAllowedPath(pathname)
   }, [pathname, router])
 
   useEffect(() => {
@@ -90,23 +109,30 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (event === 'SIGNED_OUT') {
+          generation.current++
+          setRetry(false)
           approvalCache.current = null
           if (OPEN_ROUTES.includes(pathname)) return
           if (PUBLIC_ROUTES.includes(pathname)) {
             // Stay on login page and keep it visible
-            setAuthorized(true)
+            setAllowedPath(pathname)
           } else {
-            setAuthorized(false)
+            setAllowedPath(null)
             router.replace('/login')
           }
-        } else if (event === 'SIGNED_IN' && session) {
+        } else if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session) {
           // On the login page, the page itself handles the redirect
           // (splash screen → select-role for admins). Don't race it.
           if (PUBLIC_ROUTES.includes(pathname)) return
           // Elsewhere: full check (profile + approval) — never blind-authorize
-          checkSession()
-        } else if (event === 'TOKEN_REFRESHED') {
-          setAuthorized(true)
+          if (approvalCache.current?.authId !== session.user.id) {
+            approvalCache.current = null
+            setAllowedPath(null)
+          }
+          const ticket = ++generation.current
+          setTimeout(() => {
+            if (ticket === generation.current) void checkSession()
+          }, 0)
         }
       }
     )
@@ -122,11 +148,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
 
     // NOTE: popstate is handled by BackHandler — no listener here
-    // to avoid race-condition (setAuthorized(false) flash + double nav)
+    // to avoid race-condition (setAllowedPath(null) flash + double nav)
     window.addEventListener('pageshow', handlePageShow)
     document.addEventListener('visibilitychange', handleVisibility)
 
     return () => {
+      generation.current++
       subscription.unsubscribe()
       window.removeEventListener('pageshow', handlePageShow)
       document.removeEventListener('visibilitychange', handleVisibility)
@@ -134,7 +161,16 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [pathname, router, checkSession])
 
   // NEVER show children until authorized — same look as app/loading.tsx
-  if (!authorized) {
+  if (retry && !OPEN_ROUTES.includes(pathname)) {
+    return (
+      <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-[#F5F1E6] px-6 text-center text-[#13484d]">
+        <p role="alert" className="max-w-sm text-xl">We couldn’t check your account. Check your connection and try again.</p>
+        <button type="button" className="min-h-14 rounded-full bg-[#006D77] px-8 text-lg font-semibold text-white"
+          onClick={() => void checkSession()}>Try again</button>
+      </div>
+    )
+  }
+  if (allowedPath !== pathname) {
     return (
       <div
         className="fixed inset-0 z-[100] flex items-center justify-center"
