@@ -11,9 +11,7 @@ import { LoginSplash } from '@/components/login-splash'
 import { playSingingBowl } from '@/lib/sounds'
 import {
   isBiometricSupported,
-  isBiometricEnabled,
   isBiometricReady,
-  getSavedEmail,
   getCredentialsViaBiometric,
   updateStoredBiometricPassword,
   isWebPasskeyMode,
@@ -268,11 +266,11 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault(); setLoading(true); setError('')
     try {
-      const { user } = await loginUser(form.phone, form.password)
+      const { user, session } = await loginUser(form.phone, form.password)
       // Self-heal: keep the password stored behind the biometric gate
       // in sync — covers changes made on other devices or via
       // forgot-password (where no sync is possible).
-      if (isBiometricEnabled()) updateStoredBiometricPassword(form.password)
+      await updateStoredBiometricPassword(session?.user.email, form.password)
       playSingingBowl(0.5)
       setSplashName(user.full_name?.split(' ')[0] || '')
       if (user.role === 'admin') {

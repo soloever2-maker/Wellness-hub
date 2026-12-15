@@ -9,7 +9,7 @@
 //       server checks the passkey signature and opens a normal session.
 //       See lib/passkey.ts for sign-in.
 //
-// All exported functions keep their original names and signatures. The
+// The
 // sync ones (isBiometricSupported/isBiometricEnabled/getSavedEmail) stay sync
 // by reading a tiny localStorage flag (no secrets); the actual biometric prompt happens in
 // the async enable/get functions.
@@ -306,24 +306,29 @@ export async function authenticateWithBiometric(): Promise<boolean> {
 }
 
 // ── SYNC PASSWORD — called after a password change ──────────────
-export function updateStoredBiometricPassword(newPassword: string): void {
-  if (typeof window === 'undefined') return
-
-  const native = getNativeBiometric()
-  if (native && localStorage.getItem(NATIVE_FLAG_KEY)) {
-    try {
-      const email = getSavedEmail()
-      if (email) {
-        native.setCredentials({ username: email, password: newPassword, server: NATIVE_SERVER })
-          .catch(() => {})
-      }
-    } catch { /* ignore */ }
-    return
+export async function updateStoredBiometricPassword(
+  authenticatedEmail: string | undefined,
+  newPassword: string,
+): Promise<boolean> {
+  if (typeof window === 'undefined' || !authenticatedEmail?.trim() || !newPassword) return false
+  try {
+    const native = getNativeBiometric()
+    if (!native) {
+      migrateLegacyWebBlob()
+      return false
+    }
+    // The profile contact address and web passkey may belong to another user.
+    // Only sync the account already enrolled in this device's native store.
+    const raw = localStorage.getItem(NATIVE_FLAG_KEY)
+    if (!raw) return false
+    const email = JSON.parse(raw)?.email
+    if (typeof email !== 'string' || email.trim().toLowerCase() !== authenticatedEmail.trim().toLowerCase()) return false
+    await native.setCredentials({ username: email, password: newPassword, server: NATIVE_SERVER })
+    return true
+  } catch {
+    // Local storage failures must not turn a valid login into an auth failure.
+    return false
   }
-
-  // Web: passkeys don't depend on the password — nothing to update.
-  // Make sure no old password blob is left behind.
-  migrateLegacyWebBlob()
 }
 
 // ── DISABLE ─────────────────────────────────────────────────────

@@ -207,7 +207,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
   }
 
   // 3. Keep biometric login in sync on this device (non-fatal)
-  try { updateStoredBiometricPassword(newPassword) } catch { /* ignore */ }
+  await updateStoredBiometricPassword(email, newPassword)
 
   return { success: true }
 }
