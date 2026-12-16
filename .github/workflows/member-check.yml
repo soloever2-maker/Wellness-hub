@@ -1,0 +1,29 @@
+name: Member release verification
+on:
+  push:
+    branches: [verify/member-experience-09]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      SUPABASE_SERVICE_ROLE_KEY: placeholder
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/*.test.cjs
+      - run: npm install --no-audit --no-fund
+      - name: Check changed TSX for compiler errors
+        run: |
+          npx tsc --noEmit --pretty false > "$RUNNER_TEMP/report" || true
+          grep -E '^(app/(class|profile|notifications|reviews|schedule|explore|retreats|bookings|my-package)/page|app/layout|components/(member-locale|bottom-nav|top-bar|next-booking-card|package-card|quick-actions|bookings/bookings-tab-switcher))\.tsx' "$RUNNER_TEMP/report" | head -50 || true
+      - run: npm run build
