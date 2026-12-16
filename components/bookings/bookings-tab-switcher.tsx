@@ -1,9 +1,12 @@
+'use client'
+import {useMemberLanguage} from '@/components/member-locale'
 interface BookingsTabSwitcherProps {
   activeTab: 'upcoming' | 'past'
   onTabChange: (tab: 'upcoming' | 'past') => void
 }
 
 export function BookingsTabSwitcher({ activeTab, onTabChange }: BookingsTabSwitcherProps) {
+  const {l}=useMemberLanguage()
   return (
     <div className="flex gap-8 border-b border-border pb-4">
       <button
@@ -14,7 +17,7 @@ export function BookingsTabSwitcher({ activeTab, onTabChange }: BookingsTabSwitc
             : 'text-text-secondary border-b-2 border-transparent'
         }`}
       >
-        Upcoming
+        {l('Upcoming','القادمة')}
       </button>
       <button
         onClick={() => onTabChange('past')}
@@ -24,7 +27,7 @@ export function BookingsTabSwitcher({ activeTab, onTabChange }: BookingsTabSwitc
             : 'text-text-secondary border-b-2 border-transparent'
         }`}
       >
-        Past
+        {l('Past','السابقة')}
       </button>
     </div>
   )

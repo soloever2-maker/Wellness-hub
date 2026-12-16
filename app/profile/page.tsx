@@ -1,5 +1,6 @@
 'use client'
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState, useEffect } from 'react'
 import { ChevronRight, Phone, MapPin, Camera, Info, LogOut, MessageCircle, X, Check, Fingerprint, Lock, Bell, Sparkles, Trash2, ShieldCheck, CalendarDays, Hash } from 'lucide-react'
 import { BottomNav } from '@/components/bottom-nav'
@@ -20,6 +21,7 @@ import { ChangePasswordRow } from '@/components/change-password-row'
 import { DobSelect } from '@/components/dob-select'
 
 export default function ProfilePage() {
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const router = useRouter()
   const searchParams = useSearchParams()
   const [reminders, setReminders] = useState({ whatsapp: true, hour24: true, hour2: true })
@@ -286,16 +288,27 @@ export default function ProfilePage() {
           onClick={() => { setEditForm(profile); setIsEditing(true); setSaveError('') }}
           className="mt-3 text-sm font-medium text-[#006D77] block"
         >
-          Edit Profile
+          {l('Edit Profile','تعديل الحساب')}
         </button>
       </div>
 
+      <section className="member-panel mx-4 mb-5">
+        <div className="member-grid">
+          <button onClick={()=>router.push('/bookings')}>{l('My bookings','حجوزاتي')}</button>
+          <button onClick={()=>router.push('/my-package')}>{l('My package','باقتي')}</button>
+          <button onClick={()=>router.push('/notifications')}>{l('Notifications','الإشعارات')}</button>
+          <button onClick={()=>router.push('/reviews')}>{l('Reviews','التقييمات')}</button>
+          <button onClick={()=>router.push('/explore?tab=private')}>{l('Private sessions','جلسات خاصة')}</button>
+          <button onClick={()=>router.push('/retreats')}>{l('Retreats','الرحلات')}</button>
+        </div>
+        <button type="button" className="member-action" onClick={toggleLanguage}>{ar?'Language · English':'Language · العربية'}</button>
+      </section>
       {/* Edit Profile Modal */}
       {isEditing && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center">
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-sm p-6 shadow-xl">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-foreground">Edit Profile</h3>
+              <h3 className="text-lg font-bold text-foreground">{l('Edit Profile','تعديل الحساب')}</h3>
               <button onClick={() => setIsEditing(false)} className="w-8 h-8 rounded-full bg-background flex items-center justify-center">
                 <X className="w-5 h-5 text-foreground" />
               </button>
@@ -303,7 +316,7 @@ export default function ProfilePage() {
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">
-                  Full Name <span className="text-[#E53935]">*</span>
+                  {l('Full Name','الاسم بالكامل')} <span className="text-[#E53935]">*</span>
                 </label>
                 <input
                   type="text"
@@ -316,7 +329,7 @@ export default function ProfilePage() {
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">
-                  Date of Birth <span className="text-[#E53935]">*</span>
+                  {l('Date of Birth','تاريخ الميلاد')} <span className="text-[#E53935]">*</span>
                 </label>
                 <DobSelect
                   value={editForm.dateOfBirth}
@@ -324,7 +337,7 @@ export default function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Phone</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">{l('Phone','الهاتف')}</label>
                 <input
                   type="tel"
                   value={editForm.phone}
@@ -343,7 +356,7 @@ export default function ProfilePage() {
               >
                 {saveLoading
                   ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  : <><Check className="w-5 h-5" /> Save Changes</>
+                  : <><Check className="w-5 h-5" /> {l('Save Changes','حفظ التعديلات')}</>
                 }
               </button>
             </div>
@@ -356,7 +369,7 @@ export default function ProfilePage() {
         <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center">
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-sm p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-foreground">About</h3>
+              <h3 className="text-lg font-bold text-foreground">{l('About','عن إنجي')}</h3>
               <button onClick={() => setShowAbout(false)} className="w-8 h-8 rounded-full bg-background flex items-center justify-center">
                 <X className="w-5 h-5 text-foreground" />
               </button>
@@ -408,7 +421,7 @@ export default function ProfilePage() {
 
         {/* Account */}
         <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">Account</p>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">{l('Account','الحساب')}</p>
           <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-sm">
             {[
               { label: 'Client ID', value: profile.clientId > 0 ? `#${profile.clientId}` : '—' },
@@ -432,7 +445,7 @@ export default function ProfilePage() {
         {/* Notifications */}
         {pushSupported && (
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">Notifications</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">{l('Notifications','الإشعارات')}</p>
             <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-sm">
 
               {/* Master Push Toggle */}
@@ -440,7 +453,7 @@ export default function ProfilePage() {
                 <div className="flex items-center gap-3">
                   <Bell className="w-5 h-5 text-[#006D77]" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">Push Notifications</p>
+                    <p className="text-sm font-medium text-foreground">{l('Push Notifications','إشعارات الموبايل')}</p>
                     <p className="text-xs text-muted-foreground">Class reminders on your phone</p>
                   </div>
                 </div>
@@ -519,7 +532,7 @@ export default function ProfilePage() {
 
         {/* Security */}
         <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">Security</p>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">{l('Security','الأمان')}</p>
           <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-sm divide-y divide-border">
             <ChangePasswordRow />
             {biometricSupported && (
@@ -527,7 +540,7 @@ export default function ProfilePage() {
                 <div className="flex items-center gap-3">
                   <Fingerprint className="w-5 h-5 text-[#006D77]" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">Biometric Login</p>
+                    <p className="text-sm font-medium text-foreground">{l('Biometric Login','الدخول بالبصمة')}</p>
                     <p className="text-xs text-muted-foreground">Fingerprint / Face ID</p>
                   </div>
                 </div>
@@ -556,7 +569,7 @@ export default function ProfilePage() {
           <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center">
             <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-sm p-6 shadow-xl">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-foreground">Enable Biometrics</h3>
+                <h3 className="text-lg font-bold text-foreground">{l('Enable Biometrics','تفعيل البصمة')}</h3>
                 <button onClick={() => setShowBiometricSetup(false)} className="w-8 h-8 rounded-full bg-background flex items-center justify-center">
                   <X className="w-5 h-5 text-foreground" />
                 </button>
@@ -573,7 +586,7 @@ export default function ProfilePage() {
                 <p className="text-xs text-red-500 text-center mb-3">{biometricError}</p>
               )}
               <div className="mb-4">
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Password</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">{l('Password','كلمة المرور')}</label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
@@ -629,7 +642,7 @@ export default function ProfilePage() {
               >
                 {biometricLoading
                   ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  : <><Fingerprint className="w-5 h-5" /> Enable Biometrics</>
+                  : <><Fingerprint className="w-5 h-5" /> {l('Enable Biometrics','تفعيل البصمة')}</>
                 }
               </button>
             </div>
@@ -638,7 +651,7 @@ export default function ProfilePage() {
 
         {/* Support */}
         <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">Support</p>
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">{l('Support','الدعم')}</p>
           <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-sm">
             <a href="https://enjy-flow-wa.vercel.app/" target="_blank" rel="noopener noreferrer" className="flex items-center w-full px-4 py-3.5 border-b border-border hover:bg-muted/30 transition-colors">
               <Camera className="w-5 h-5 text-[#006D77] mr-3" />
@@ -733,7 +746,7 @@ export default function ProfilePage() {
                   disabled={deleteLoading}
                   className="w-full py-3 bg-muted text-foreground font-semibold rounded-xl hover:bg-muted/70 transition-colors disabled:opacity-60"
                 >
-                  Cancel
+                  {l('Cancel','إلغاء')}
                 </button>
               </div>
             </div>
@@ -771,7 +784,7 @@ export default function ProfilePage() {
                   <div className="flex items-center gap-3 bg-[#EDD7C9]/30 rounded-xl p-3">
                     <Fingerprint className="w-5 h-5 text-[#B8612A] shrink-0" />
                     <div>
-                      <p className="text-sm font-semibold text-foreground">Biometric Login</p>
+                      <p className="text-sm font-semibold text-foreground">{l('Biometric Login','الدخول بالبصمة')}</p>
                       <p className="text-xs text-muted-foreground">Log in with your fingerprint or Face ID</p>
                     </div>
                   </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState } from 'react'
 import { TopBar } from '@/components/top-bar'
 import { BookingsTabSwitcher } from '@/components/bookings/bookings-tab-switcher'
@@ -8,6 +9,7 @@ import { PastBookingsList } from '@/components/bookings/past-bookings-list'
 import { BottomNav } from '@/components/bottom-nav'
 
 export default function BookingsPage() {
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming')
 
   return (
@@ -15,7 +17,7 @@ export default function BookingsPage() {
       <div className="sticky top-0 z-10 bg-background border-b border-border">
         <TopBar />
         <div className="px-4 pt-4 pb-0">
-          <h1 className="text-2xl font-bold text-foreground mb-6">My Bookings</h1>
+          <h1 className="text-2xl font-bold text-foreground mb-6">{l('My Bookings','حجوزاتي')}</h1>
           <BookingsTabSwitcher activeTab={activeTab} onTabChange={setActiveTab} />
         </div>
       </div>

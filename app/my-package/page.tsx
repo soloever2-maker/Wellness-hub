@@ -1,4 +1,6 @@
 'use client'
+import {useMemberLanguage} from '@/components/member-locale'
+
 
 import { useState, useEffect } from 'react'
 import { ArrowLeft, Snowflake, RefreshCw, Check, X, Calendar, Package, CheckCircle, Loader2, AlertCircle } from 'lucide-react'
@@ -29,6 +31,7 @@ type BookingHistory = {
 }
 
 export default function MyPackagePage() {
+  const {l}=useMemberLanguage()
   const [loading, setLoading] = useState(true)
   const [pkg, setPkg] = useState<ClientPackage | null>(null)
   const [history, setHistory] = useState<BookingHistory[]>([])
@@ -165,7 +168,7 @@ export default function MyPackagePage() {
         <Link href="/" className="w-10 h-10 rounded-full bg-white border border-border flex items-center justify-center">
           <ArrowLeft className="w-5 h-5 text-foreground" />
         </Link>
-        <h1 className="text-lg font-semibold text-foreground">My Package</h1>
+        <h1 className="text-lg font-semibold text-foreground">{l('My Package','باقتي')}</h1>
       </div>
 
       <div className="px-4 pt-6 space-y-6">
@@ -284,13 +287,13 @@ export default function MyPackagePage() {
                 <Link href="/packages"
                   className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-[#006D77] text-white font-medium text-sm hover:bg-[#004E5C] transition-colors">
                   <RefreshCw className="w-4 h-4" />
-                  View Packages
+                  {l('View Packages','عرض الباقات')}
                 </Link>
                 <button
                   onClick={() => setShowCancelConfirm(true)}
                   className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-[#E53935]/40 text-[#E53935] font-medium text-sm hover:bg-[#E53935]/5 transition-colors">
                   <X className="w-4 h-4" />
-                  Cancel
+                  {l('Cancel','إلغاء')}
                 </button>
               </div>
             )}
@@ -298,7 +301,7 @@ export default function MyPackagePage() {
             {/* Session History */}
             {history.length > 0 && (
               <div>
-                <h3 className="text-lg font-semibold text-foreground mb-4">Session History</h3>
+                <h3 className="text-lg font-semibold text-foreground mb-4">{l('Session History','سجل الحصص')}</h3>
                 <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-sm">
                   {history.map((booking, i) => (
                     <div key={booking.id} className={`flex items-center justify-between px-4 py-3 ${i < history.length - 1 ? 'border-b border-border' : ''}`}>
@@ -310,11 +313,11 @@ export default function MyPackagePage() {
                       </span>
                       {booking.status === 'attended' ? (
                         <span className="flex items-center gap-1 text-xs font-medium px-2.5 py-1 bg-[#4CAF50]/10 text-[#4CAF50] rounded-full">
-                          <Check className="w-3 h-3" /> Attended
+                          <Check className="w-3 h-3" /> {l('Attended','حضرتي')}
                         </span>
                       ) : (
                         <span className="flex items-center gap-1 text-xs font-medium px-2.5 py-1 bg-[#E53935]/10 text-[#E53935] rounded-full">
-                          <X className="w-3 h-3" /> No Show
+                          <X className="w-3 h-3" /> {l('No Show','غياب')}
                         </span>
                       )}
                     </div>
@@ -329,10 +332,10 @@ export default function MyPackagePage() {
             <div className="w-20 h-20 rounded-full bg-secondary/30 flex items-center justify-center mb-6">
               <Package className="w-10 h-10 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-bold text-foreground mb-2">No Active Package</h3>
-            <p className="text-sm text-muted-foreground mb-6 text-center">Purchase a package to start booking classes</p>
+            <h3 className="text-xl font-bold text-foreground mb-2">{l('No Active Package','مفيش باقة نشطة')}</h3>
+            <p className="text-sm text-muted-foreground mb-6 text-center">{l('Purchase a package to start booking classes','اشتري باقة عشان تبدأي الحجز')}</p>
             <Link href="/packages" className="px-8 py-3 bg-[#006D77] text-white font-medium rounded-xl hover:bg-[#004E5C] transition-colors">
-              Browse Packages
+              {l('Browse Packages','عرض الباقات')}
             </Link>
           </div>
         )}
@@ -347,14 +350,14 @@ export default function MyPackagePage() {
             <div className="w-12 h-12 rounded-full bg-[#E53935]/10 flex items-center justify-center mx-auto mb-4">
               <AlertCircle className="w-6 h-6 text-[#E53935]" />
             </div>
-            <h3 className="text-lg font-bold text-foreground text-center mb-2">Cancel Package?</h3>
+            <h3 className="text-lg font-bold text-foreground text-center mb-2">{l('Cancel Package?','إلغاء الباقة؟')}</h3>
             <p className="text-sm text-muted-foreground text-center mb-6">
               This will cancel your active package and mark your payment as refunded. This action cannot be undone.
             </p>
             <div className="flex gap-3">
               <button onClick={() => setShowCancelConfirm(false)}
                 className="flex-1 py-3 border border-border rounded-xl text-sm font-medium text-foreground">
-                Keep Package
+                {l('Keep Package','الاحتفاظ بالباقة')}
               </button>
               <button onClick={handleCancelPackage} disabled={cancelling}
                 className="flex-1 py-3 bg-[#E53935] text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60">

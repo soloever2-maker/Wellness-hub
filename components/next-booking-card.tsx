@@ -1,4 +1,6 @@
 'use client'
+import {useMemberLanguage} from '@/components/member-locale'
+
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -36,6 +38,7 @@ function useCountdown(target: string) {
 }
 
 export function NextBookingCard() {
+  const {l}=useMemberLanguage()
   const [booking,      setBooking]      = useState<NextBooking | null>(null)
   const [hasPkg,       setHasPkg]       = useState(false)
   const [loading,      setLoading]      = useState(true)
@@ -153,13 +156,14 @@ function NextCard({ emoji, name, timeStr, dayLabel, startTime, sessionId }: {
   emoji: string; name: string; timeStr: string; dayLabel: string
   startTime: string; sessionId: string
 }) {
+  const {l}=useMemberLanguage()
   const countdown = useCountdown(startTime)
   return (
     <Link href={`/class?id=${sessionId}`} className="block active:scale-[0.97] transition-all">
-      <div className="bg-white border-2 border-[#006D77]/15 rounded-2xl p-4 shadow-sm">
+      <div className="member-hero bg-white border-2 border-[#006D77]/15 rounded-2xl p-4 shadow-sm">
         <div className="flex items-center gap-2 mb-3">
           <Clock className="w-3.5 h-3.5 text-[#B8612A]" />
-          <span className="text-xs font-semibold text-[#B8612A] uppercase tracking-wide">Next Class</span>
+          <span className="text-xs font-semibold text-[#B8612A] uppercase tracking-wide">{l('Next Class','حصتك الجاية')}</span>
           <span className="flex-1" />
           <span className="text-xs font-bold text-[#006D77] bg-[#E0EEF0] px-2.5 py-0.5 rounded-full">
             {countdown}

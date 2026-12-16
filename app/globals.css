@@ -214,3 +214,20 @@
 [style*="rgb(0, 90, 99)"] { background: linear-gradient(135deg, #617C61 0%, #4E634E 100%) !important; }
 [style*="rgb(0, 78, 92) 0%"] { background: linear-gradient(160deg, #6F8A6F 0%, #8FA98F 40%, #B8612A 100%) !important; }
 [style*="rgb(224, 238, 240) 50%"] { background: linear-gradient(160deg, #F5F1E6 0%, #E6EDE4 50%, #EDD7C9 100%) !important; }
+
+.member-panel{background:linear-gradient(135deg,#075961,#0a7275);padding:16px;border-radius:24px}
+.member-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.member-grid button,.member-action,.member-select{border-radius:14px;min-height:46px;padding:10px 12px;font-size:.9rem;font-weight:600;color:#075961;background:#e1efec;overflow-wrap:anywhere}
+.member-grid button[aria-pressed=true],.member-action[aria-pressed=true]{color:white;background:#075961}
+.member-panel button{background:#ffffff18;color:white;border:1px solid #ffffff45}
+.member-action,.member-select{display:block;width:100%;margin-block:10px;background:#fffdf7;border:1px solid #bdd8d3}
+.member-panel .member-action{background:#ffe2c7;color:#204448;margin-bottom:0}
+.member-filter{display:flex;align-items:center;gap:10px;min-height:46px;margin:12px 16px 0;color:#075961;font-weight:600}
+.member-filter input{accent-color:#075961;width:21px;height:21px}
+.member-filter span{margin-inline-start:auto;background:#dcece6;padding:3px 12px;border-radius:20px}
+.member-hero{background:radial-gradient(circle at 87% 120%,#ffc88e 0 40px,transparent 41px),radial-gradient(ellipse 70% 25% at 20% 104%,#81ae9f 99%,transparent),linear-gradient(130deg,#054d54,#096d71);padding-bottom:34px}
+.member-hero :is(h4,p,svg,.uppercase){color:white}
+html[dir=rtl] main{font-family:Tahoma,Arial,sans-serif}
+html[dir=rtl] main :is(.lucide-chevron-right,.lucide-chevron-left,.lucide-arrow-left){transform:scaleX(-1)}
+@media(prefers-reduced-motion:no-preference){.member-panel,.member-hero,.member-grid{animation:enjy-in .24s ease-out}.member-grid button,.member-action{transition:transform .16s ease}.member-grid button:active,.member-action:active{transform:scale(.97)}@keyframes enjy-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:reduce){main *,main *::before,main *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

@@ -6,6 +6,7 @@
 // prompt banner, and past bookings.
 // Deep link: /reviews/write?class=Power%20Yoga
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -17,6 +18,7 @@ import { getCurrentUser } from '@/lib/auth'
 type RequestStatus = 'idle' | 'loading' | 'success' | 'error'
 
 export default function WriteReviewPage() {
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const router = useRouter()
   const [userId, setUserId] = useState<string | null>(null)
 
@@ -103,7 +105,7 @@ export default function WriteReviewPage() {
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-          <h1 className="text-xl font-bold text-foreground">Share Your Experience ✨</h1>
+          <h1 className="text-xl font-bold text-foreground">{l('Share Your Experience ✨','شاركينا تجربتك ✨')}</h1>
         </div>
       </div>
 
@@ -123,12 +125,12 @@ export default function WriteReviewPage() {
               {form.type === 'review' && (
                 <Link href="/reviews"
                   className="px-5 py-2.5 rounded-full border border-[#006D77] text-[#006D77] text-sm font-semibold">
-                  Clients Reviews
+                  {l('Clients Reviews','التقييمات')}
                 </Link>
               )}
               <Link href="/"
                 className="px-6 py-2.5 rounded-full bg-[#006D77] text-white text-sm font-semibold">
-                Done
+                {l('Done','تم')}
               </Link>
             </div>
           </div>
@@ -170,10 +172,10 @@ export default function WriteReviewPage() {
               <>
                 {/* Stars */}
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Your rating</label>
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">{l('Your rating','تقييمك')}</label>
                   <div className="flex items-center gap-2">
                     {[1, 2, 3, 4, 5].map(n => (
-                      <button key={n} onClick={() => setForm(f => ({ ...f, rating: n }))}>
+                      <button key={n} aria-label={n+l(' out of 5',' من ٥')} aria-pressed={n===form.rating} onClick={() => setForm(f => ({ ...f, rating: n }))}>
                         <Star className={`w-8 h-8 transition-colors ${n <= form.rating ? 'text-[#F5A623] fill-[#F5A623]' : 'text-border'}`} />
                       </button>
                     ))}
@@ -181,13 +183,13 @@ export default function WriteReviewPage() {
                 </div>
                 {/* Class type */}
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Which class?</label>
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">{l('Which class?','أي حصة؟')}</label>
                   <select
                     value={form.classType}
                     onChange={e => setForm(f => ({ ...f, classType: e.target.value }))}
                     className="w-full border border-border rounded-xl px-3 py-3 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-[#006D77]/30"
                   >
-                    <option value="">Select a class you attended...</option>
+                    <option value="">{l('Select a class you attended...','اختاري حصة حضرتيها')}</option>
                     {reviewableClasses.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>

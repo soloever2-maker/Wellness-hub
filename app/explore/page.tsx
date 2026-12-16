@@ -5,6 +5,7 @@
 // Reviews moved to their own pages: /reviews (Clients Reviews)
 // and /reviews/write (Review Your Class).
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -36,6 +37,7 @@ const CLASS_TYPES = [
 type RequestStatus = 'idle' | 'loading' | 'success' | 'error'
 
 export default function ExplorePage() {
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const router = useRouter()
   const [userId, setUserId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'about' | 'private'>('about')
@@ -56,9 +58,23 @@ export default function ExplorePage() {
     } catch { /* ignore */ }
   }, [])
 
+  const [draftStatus,setDraftStatus]=useState('')
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
+  function draft(){
+    if(!userId)return
+    const {preferredDate,preferredTime,classType}=form
+    const ok=writeLocal(memberKey(userId,'private'),{preferredDate,preferredTime,classType})
+    setDraftStatus(ok?l('Saved on this device without notes. No request sent.','اتحفظت الاختيارات على الجهاز من غير الملاحظات. الطلب لسه ما اتبعتش.'):l('Could not save draft','تعذّر حفظ المسودة'))
+  }
+  function restore(){
+    if(!userId)return
+    const item=readLocal<Partial<typeof form>|null>(memberKey(userId,'private'),null)
+    if(item)setForm(f=>({...f,classType:item.classType||'',preferredDate:item.preferredDate||'',preferredTime:item.preferredTime||''}))
+    setDraftStatus(item?l('Draft restored. Review before sending.','تم استرجاع المسودة. راجعيها قبل الإرسال.'):l('No saved draft.','مفيش مسودة محفوظة.'))
+  }
   const handleRequest = async () => {
     if (!userId) { router.push('/login'); return }
-    if (!form.classType || !form.preferredDate) return
+    if (!form.classType || form.preferredDate<today) return
     setReqStatus('loading')
     const { error } = await supabase.from('private_session_requests').insert({
       client_id: userId,
@@ -68,6 +84,7 @@ export default function ExplorePage() {
       notes: form.notes || null,
     })
     setReqStatus(error ? 'error' : 'success')
+    if(!error){writeLocal(memberKey(userId,'private'),null);setDraftStatus('')}
     if (!error) setForm({ classType: '', preferredDate: '', preferredTime: '', notes: '' })
   }
 
@@ -92,6 +109,10 @@ export default function ExplorePage() {
         </div>
       </div>
 
+      <div className="member-grid m-4">
+        <button onClick={()=>router.push('/retreats')}>{l('Retreats','الرحلات')}</button>
+        <button onClick={()=>router.push('/reviews')}>{l('Reviews','التقييمات')}</button>
+      </div>
       {/* Tabs */}
       <div className="sticky top-0 z-30 bg-background border-b border-border">
         <div className="flex">
@@ -105,7 +126,7 @@ export default function ExplorePage() {
                   : 'text-muted-foreground'
               }`}
             >
-              {tab === 'private' ? 'Private Session' : 'About'}
+              {tab === 'private' ? l('Private Session','جلسة خاصة') : l('About','عن إنجي')}
             </button>
           ))}
         </div>
@@ -117,7 +138,7 @@ export default function ExplorePage() {
         {activeTab === 'about' && (
           <>
             <div className="bg-white border border-border rounded-2xl p-5 shadow-sm space-y-3">
-              <h2 className="font-bold text-foreground">About Enjy</h2>
+              <h2 className="font-bold text-foreground">{l('About Enjy','عن إنجي')}</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 A yoga therapist and 500 RYT multi-style yoga teacher who is passionate about teaching
                 different techniques to get the best out of every yoga class — learning breathing
@@ -129,7 +150,7 @@ export default function ExplorePage() {
             <div className="bg-white border border-border rounded-2xl p-5 shadow-sm">
               <div className="flex items-center gap-2 mb-4">
                 <Award className="w-4 h-4 text-[#006D77]" />
-                <h2 className="font-bold text-foreground">Certifications</h2>
+                <h2 className="font-bold text-foreground">{l('Certifications','الشهادات')}</h2>
               </div>
               <div className="space-y-2.5">
                 {CERTS.map((c, i) => (
@@ -144,7 +165,7 @@ export default function ExplorePage() {
             <div className="bg-[#006D77]/5 border border-[#006D77]/20 rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-3">
                 <Sparkles className="w-4 h-4 text-[#006D77]" />
-                <h2 className="font-bold text-foreground">What I Offer</h2>
+                <h2 className="font-bold text-foreground">{l('What I Offer','التمارين المتاحة')}</h2>
               </div>
               <div className="flex flex-wrap gap-2">
                 {CLASS_TYPES.map(c => (
@@ -161,7 +182,7 @@ export default function ExplorePage() {
         {activeTab === 'private' && (
           <>
             <div className="bg-white border border-border rounded-2xl p-5 shadow-sm">
-              <h2 className="font-bold text-foreground mb-1">Book a Private Session</h2>
+              <h2 className="font-bold text-foreground mb-1">{l('Book a Private Session','طلب جلسة خاصة')}</h2>
               <p className="text-sm text-muted-foreground mb-5">
                 Tell Enjy what you need and she'll reach out to schedule your session.
               </p>
@@ -171,13 +192,13 @@ export default function ExplorePage() {
                   <div className="w-14 h-14 rounded-full bg-[#006D77]/10 flex items-center justify-center">
                     <CheckCircle className="w-7 h-7 text-[#006D77]" />
                   </div>
-                  <p className="font-semibold text-foreground">Request Sent!</p>
+                  <p className="font-semibold text-foreground">{l('Request Sent!','تم إرسال الطلب')}</p>
                   <p className="text-sm text-muted-foreground">Enjy will contact you soon to confirm your session.</p>
                   <button
                     onClick={() => setReqStatus('idle')}
                     className="mt-2 text-sm text-[#006D77] font-medium"
                   >
-                    Submit another request
+                    {l('Submit another request','إرسال طلب تاني')}
                   </button>
                 </div>
               ) : (
@@ -185,14 +206,14 @@ export default function ExplorePage() {
                   {/* Class type */}
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">
-                      Class Type *
+                      {l('Class Type *','نوع الحصة *')}
                     </label>
                     <select
                       value={form.classType}
                       onChange={e => setForm(f => ({ ...f, classType: e.target.value }))}
                       className="w-full border border-border rounded-xl px-3 py-3 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-[#006D77]/30"
                     >
-                      <option value="">Select a class type...</option>
+                      <option value="">{l('Select a class type...','اختاري نوع الحصة')}</option>
                       {CLASS_TYPES.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
@@ -200,12 +221,12 @@ export default function ExplorePage() {
                   {/* Preferred date */}
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">
-                      Preferred Date *
+                      {l('Preferred Date *','اليوم المناسب *')}
                     </label>
                     <input
                       type="date"
                       value={form.preferredDate}
-                      min={new Date().toISOString().split('T')[0]}
+                      min={today}
                       onChange={e => setForm(f => ({ ...f, preferredDate: e.target.value }))}
                       className="w-full border border-border rounded-xl px-3 py-3 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-[#006D77]/30"
                     />
@@ -214,14 +235,14 @@ export default function ExplorePage() {
                   {/* Preferred time */}
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">
-                      Preferred Time
+                      {l('Preferred Time','الوقت المناسب')}
                     </label>
                     <select
                       value={form.preferredTime}
                       onChange={e => setForm(f => ({ ...f, preferredTime: e.target.value }))}
                       className="w-full border border-border rounded-xl px-3 py-3 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-[#006D77]/30"
                     >
-                      <option value="">Any time</option>
+                      <option value="">{l('Any time','أي وقت')}</option>
                       <option value="Morning (7–10 AM)">Morning (7–10 AM)</option>
                       <option value="Midday (10 AM–1 PM)">Midday (10 AM–1 PM)</option>
                       <option value="Afternoon (1–5 PM)">Afternoon (1–5 PM)</option>
@@ -247,9 +268,14 @@ export default function ExplorePage() {
                     <p className="text-xs text-red-500">Something went wrong. Please try again.</p>
                   )}
 
+                  <div className="member-grid">
+                    <button type="button" disabled={!userId||!form.classType||form.preferredDate<today||reqStatus==='loading'} onClick={draft}>{l('Save draft','حفظ المسودة')}</button>
+                    <button type="button" disabled={!userId||reqStatus==='loading'} onClick={restore}>{l('Load draft','استرجاع المسودة')}</button>
+                  </div>
+                  <small role="status">{draftStatus}</small>
                   <button
                     onClick={handleRequest}
-                    disabled={reqStatus === 'loading' || !form.classType || !form.preferredDate}
+                    disabled={reqStatus === 'loading' || !form.classType || form.preferredDate<today}
                     className="w-full py-3.5 bg-[#006D77] text-white rounded-xl font-semibold flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-all"
                   >
                     {reqStatus === 'loading'

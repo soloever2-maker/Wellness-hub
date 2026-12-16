@@ -1,5 +1,6 @@
 'use client'
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState, useEffect } from 'react'
 import { ArrowLeft, Bell, CheckCircle, Clock, Calendar, Package, Star, UserCheck, Snowflake } from 'lucide-react'
 import Link from 'next/link'
@@ -41,10 +42,25 @@ function timeAgo(dateStr: string) {
 }
 
 export default function NotificationsPage() {
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
 
+  const [owner,setOwner]=useState('')
+  const [only,setOnly]=useState(false)
+  const [seen,setSeen]=useState<string[]>([])
+  const [failed,setFailed]=useState(false)
+  function mark(ids:string[],list=notifications,user=owner){
+    if(!user)return
+    setSeen(ids)
+    try{
+      if(!writeLocal(memberKey(user,'read'),ids))setFailed(true)
+      localStorage.setItem('notifs_unread',String(list.filter(n=>!ids.includes(n.id)).length))
+      window.dispatchEvent(new Event('notifs_updated'))
+    }catch{setFailed(true)}
+  }
+  const pending=notifications.filter(n=>!seen.includes(n.id))
   useEffect(() => {
     const fetchNotifs = async () => {
       const user = await getCurrentUser()
@@ -58,14 +74,17 @@ export default function NotificationsPage() {
         .order('created_at', { ascending: false })
         .limit(50)
 
-      if (data) setNotifications(data as Notification[])
+      if(data){
+        const list=data as Notification[]
+        setOwner(user.id)
+        setNotifications(list)
+        const saved=readLocal<string[]|null>(memberKey(user.id,'read'),null)
+        const count=Math.max(0,Number(readLocal('notifs_unread',0))||0)
+        mark(saved??list.slice(count).map(n=>n.id),list,user.id)
+      }else setFailed(true)
       setLoading(false)
-
-      // Mark all as read
-      localStorage.setItem('notifs_unread', '0')
-      window.dispatchEvent(new Event('notifs_updated'))
     }
-    fetchNotifs()
+    fetchNotifs().catch(()=>{setFailed(true);setLoading(false)})
   }, [])
 
   return (
@@ -75,11 +94,20 @@ export default function NotificationsPage() {
           <Link href={isAdmin ? '/admin' : '/'} className="w-10 h-10 rounded-full bg-white border border-border flex items-center justify-center">
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </Link>
-          <h1 className="text-lg font-bold text-foreground">Notifications</h1>
+          <h1 className="text-lg font-bold text-foreground">{l('Notifications','الإشعارات')}</h1>
         </div>
       </div>
 
       <div className="px-4 pt-4">
+        {failed&&<p role="alert">{l('Could not sync notification status.','تعذّر تحديث حالة الإشعارات.')}</p>}
+        {notifications.length>0&&<>
+          <div className="member-grid mb-3">
+          <button aria-pressed={!only} onClick={()=>setOnly(false)}>{l('All','الكل')}</button>
+          <button aria-pressed={only} onClick={()=>setOnly(true)}>{l('Unread','جديد')} · {pending.length}</button>
+          </div>
+          {!!pending.length&&<button className="member-action" onClick={()=>mark(notifications.map(n=>n.id))}>{l('Mark all as read','تحديد الكل كمقروء')}</button>}
+          {only&&!pending.length&&<p role="status">{l('You’re all caught up.','قريت كل الإشعارات.')}</p>}
+        </>}
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map(i => (
@@ -91,7 +119,7 @@ export default function NotificationsPage() {
             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <Bell className="w-8 h-8 text-muted-foreground/40" />
             </div>
-            <h3 className="text-lg font-semibold text-foreground mb-1">No notifications yet</h3>
+            <h3 className="text-lg font-semibold text-foreground mb-1">{l('No notifications yet','مفيش إشعارات لسه')}</h3>
             <p className="text-sm text-muted-foreground text-center max-w-xs">
               {isAdmin
                 ? 'Client requests, feedback, and freeze alerts will appear here'
@@ -100,7 +128,7 @@ export default function NotificationsPage() {
           </div>
         ) : (
           <div className="space-y-2">
-            {notifications.map(n => {
+            {(only?pending:notifications).map(n => {
               const cfg = typeConfig[n.type] || typeConfig.broadcast
               const Icon = cfg.icon
               const date = n.sent_at || n.created_at
@@ -112,7 +140,7 @@ export default function NotificationsPage() {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold text-muted-foreground mb-0.5">{cfg.label}</p>
                     <p className="text-sm text-foreground leading-relaxed">{n.message || 'New notification'}</p>
-                    <p className="text-xs text-muted-foreground mt-1">{timeAgo(date)}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{timeAgo(date)}</p>{!seen.includes(n.id)&&<button className="member-action" onClick={()=>mark([...seen,n.id])}>{l('Mark as read','تحديد كمقروء')}</button>}
                   </div>
                 </div>
               )

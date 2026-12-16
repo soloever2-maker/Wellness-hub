@@ -5,6 +5,7 @@
 // "Clients Reviews" item in the side menu. Read-only community
 // wall — writing a review lives at /reviews/write.
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Star, PenLine, Loader2 } from 'lucide-react'
@@ -21,6 +22,7 @@ type Review = {
 }
 
 export default function ClientsReviewsPage() {
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const [reviews, setReviews] = useState<Review[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -35,9 +37,11 @@ export default function ClientsReviewsPage() {
       })
   }, [])
 
-  const avg = reviews.length > 0
-    ? (reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length).toFixed(1)
-    : null
+  const [filter,choose]=useState('')
+  const names=Array.from(new Set(reviews.map(r=>r.class_type).filter(Boolean)))
+  const visible=reviews.filter(r=>!filter||r.class_type===filter)
+  const rated=visible.filter(r=>r.rating!=null)
+  const avg=rated.length?(rated.reduce((sum,r)=>sum+Number(r.rating),0)/rated.length).toFixed(1):null
 
   return (
     <main className="bg-background min-h-screen pb-28">
@@ -64,7 +68,7 @@ export default function ClientsReviewsPage() {
                     <Star className="w-5 h-5 text-[#F5A623] fill-[#F5A623]" />
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Based on {reviews.length} review{reviews.length !== 1 ? 's' : ''}
+                    {l('Ratings','التقييمات')} · {rated.length}
                   </p>
                 </>
               ) : (
@@ -76,12 +80,12 @@ export default function ClientsReviewsPage() {
               className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#006D77] text-white text-xs font-semibold active:scale-[0.97] transition-all"
             >
               <PenLine className="w-3.5 h-3.5" />
-              Review Your Class
+              {l('Review Your Class','قيّمي حصتك')}
             </Link>
           </div>
         </div>
 
-        {/* Reviews list */}
+        {names.length>1&&<label className="block mb-4">{l('Filter by class','اختاري الحصة')}<select className="member-select" value={filter} onChange={e=>choose(e.target.value)}><option value="">{l('All classes','كل الحصص')}</option>{names.map(n=><option key={n} value={n!}>{n}</option>)}</select></label>}
         {loading ? (
           <div className="flex justify-center py-16">
             <Loader2 className="w-8 h-8 animate-spin text-[#006D77]" />
@@ -91,13 +95,13 @@ export default function ClientsReviewsPage() {
             <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
               <Star className="w-6 h-6 text-muted-foreground" />
             </div>
-            <p className="font-semibold text-foreground">No reviews yet</p>
+            <p className="font-semibold text-foreground">{l('No reviews yet','مفيش تقييمات لسه')}</p>
             <p className="text-sm text-muted-foreground px-8">
               Took a class with Enjy? Tell the community how it went!
             </p>
           </div>
         ) : (
-          reviews.map(r => (
+          visible.map(r => (
             <div key={r.id} className="bg-white border border-border rounded-2xl p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2.5 min-w-0">

@@ -1,5 +1,6 @@
 'use client'
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { ArrowLeft, Clock, Users, Calendar, CheckCircle, Package, AlertCircle, Loader2, Info, Volume2, VolumeX, Share2 } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -47,6 +48,8 @@ function ClassPageInner() {
   const [session, setSession] = useState<Session | null>(null)
   const [spotsLeft, setSpotsLeft] = useState(0)
   const [myPackages, setMyPackages] = useState<ClientPackage[]>([])
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
+  const [remainingAfter,setRemainingAfter]=useState<number|null>(null)
   const [selectedPackageId, setSelectedPackageId] = useState<string>('')
   const [status, setStatus] = useState<BookingStatus>('idle')
   const [loading, setLoading] = useState(true)
@@ -175,6 +178,7 @@ function ClassPageInner() {
     // Reflect the new booking immediately in the on-screen count
     setSession(prev => prev ? { ...prev, booked_count: newBookedCount ?? prev.booked_count + 1 } : prev)
     setSpotsLeft(prev => session ? Math.max(0, session.max_capacity - (newBookedCount ?? (session.booked_count + 1))) : Math.max(0, prev - 1))
+    setRemainingAfter(newRemaining)
     setStatus('success')
 
     // Notify Enjy about the new booking (best-effort)
@@ -328,7 +332,7 @@ function ClassPageInner() {
   const cancelDeadlineStr = `${cancelDeadline.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} at ${cancelDeadline.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`
 
   return (
-    <main className="bg-background min-h-screen pb-32">
+    <main className="bg-background min-h-screen pb-56">
       {/* Hero Image Header */}
       <div className="relative h-56 w-full overflow-hidden">
         <Image
@@ -390,7 +394,7 @@ function ClassPageInner() {
 
         {description && (
           <div className="bg-white border border-border rounded-2xl p-4 shadow-sm">
-            <h3 className="text-sm font-semibold text-foreground mb-2">About this class</h3>
+            <h3 className="text-sm font-semibold text-foreground mb-2">{l('About this class','عن الحصة')}</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
           </div>
         )}
@@ -402,7 +406,7 @@ function ClassPageInner() {
               <Info className="w-4 h-4 text-[#006D77]" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground">Cancellation policy</p>
+              <p className="text-sm font-semibold text-foreground">{l('Cancellation policy','سياسة الإلغاء')}</p>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                 Free cancellation up to <span className="font-semibold text-[#006D77]">{cancelWindowHours} hours</span> before
                 class — that&apos;s until <span className="font-semibold text-[#006D77]">{cancelDeadlineStr}</span>.
@@ -415,7 +419,7 @@ function ClassPageInner() {
         {!isPast && status === 'idle' && !isFull && myPackages.length > 0 && (
           <div>
             <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-              <Package className="w-4 h-4 text-[#006D77]" /> Use Package
+              <Package className="w-4 h-4 text-[#006D77]" /> {l('Use Package','اختاري الباقة')}
             </h3>
             <div className="space-y-2">
               {myPackages.map(pkg => (
@@ -447,10 +451,10 @@ function ClassPageInner() {
           <div className="flex flex-col items-center gap-3">
             <div className="flex items-center gap-2 text-muted-foreground">
               <Clock className="w-5 h-5" />
-              <span className="font-semibold">This class has already taken place</span>
+              <span className="font-semibold">{l('This class has already taken place','الحصة انتهت')}</span>
             </div>
             <Link href="/schedule" className="w-full py-3 bg-[#006D77] text-white font-semibold rounded-xl text-center">
-              Browse Upcoming Classes
+              {l('Browse Upcoming Classes','الحصص الجاية')}
             </Link>
           </div>
         )}
@@ -461,7 +465,7 @@ function ClassPageInner() {
               <span className="font-semibold">You&apos;re booked!</span>
             </div>
             <Link href="/bookings" className="w-full py-3 border border-[#006D77] text-[#006D77] font-semibold rounded-xl text-center">
-              View My Bookings
+              {l('View My Bookings','عرض حجوزاتي')}
             </Link>
           </div>
         )}
@@ -469,10 +473,11 @@ function ClassPageInner() {
           <div className="flex flex-col items-center gap-3">
             <div className="flex items-center gap-2 text-[#4CAF50]">
               <CheckCircle className="w-5 h-5" />
-              <span className="font-bold">Booking confirmed! 🎉</span>
+              <span className="font-bold">{l('Booking confirmed! 🎉','تم تأكيد الحجز 🎉')}</span>
             </div>
+            <p role="status" className="text-center text-sm">{className} · {dateStr} · {timeStr}{remainingAfter!==null&&<strong className="block">{l('Credits left','الرصيد المتبقي')} · {remainingAfter}</strong>}</p>
             <Link href="/bookings" className="w-full py-3 bg-[#006D77] text-white font-semibold rounded-xl text-center">
-              View My Bookings
+              {l('View My Bookings','عرض حجوزاتي')}
             </Link>
           </div>
         )}
@@ -480,10 +485,10 @@ function ClassPageInner() {
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-[#B8612A] justify-center">
               <AlertCircle className="w-5 h-5" />
-              <span className="text-sm font-medium">You need a package to book</span>
+              <span className="text-sm font-medium">{l('You need a package to book','محتاجة باقة عشان تحجزي')}</span>
             </div>
             <Link href="/packages" className="block w-full py-3.5 bg-[#006D77] text-white font-semibold rounded-xl text-center">
-              Browse Packages
+              {l('Browse Packages','عرض الباقات')}
             </Link>
           </div>
         )}
@@ -492,7 +497,7 @@ function ClassPageInner() {
           <div className="flex flex-col items-center gap-3">
             <div className="flex items-center gap-2 text-[#006D77]">
               <CheckCircle className="w-5 h-5" />
-              <span className="font-semibold">Added to waitlist!</span>
+              <span className="font-semibold">{l('Added to waitlist!','انضمّيتي لقائمة الانتظار')}</span>
             </div>
             <p className="text-xs text-center text-muted-foreground">
               You'll get a notification if a spot opens up 🎉
@@ -510,22 +515,25 @@ function ClassPageInner() {
           </button>
         )}
         {!isPast && status === 'idle' && !isFull && myPackages.length > 0 && (
+          <><div className="text-center text-sm mb-2">
+          {myPackages.filter(pkg=>pkg.id===selectedPackageId).map(pkg=><strong key={pkg.id}>{l('Credits after booking','الرصيد بعد الحجز')} · {Math.max(0,pkg.sessions_remaining-1)}</strong>)}
+          <p>{Date.now()>=cancelDeadline.getTime()?l('The free cancellation window has closed.','انتهت مهلة الإلغاء المجاني.'):l('Free cancellation until ','الإلغاء المجاني لحد ')+cancelDeadlineStr}</p></div>
           <button onClick={handleBook} disabled={!selectedPackageId}
             className="w-full py-3.5 bg-[#006D77] text-white font-bold rounded-xl hover:bg-[#004E5C] transition-colors disabled:opacity-60 flex items-center justify-center gap-2 shadow-lg shadow-[#006D77]/20">
-            Confirm Booking
-          </button>
+            {l('Confirm Booking','تأكيد الحجز')}
+          </button></>
         )}
         {status === 'loading' && (
           <div className="flex items-center justify-center gap-2 py-3">
             <Loader2 className="w-5 h-5 animate-spin text-[#006D77]" />
-            <span className="text-sm text-muted-foreground">Booking your spot...</span>
+            <span className="text-sm text-muted-foreground">{l('Booking your spot...','جاري الحجز')}</span>
           </div>
         )}
         {status === 'error' && (
           <div className="space-y-2">
             <p className="text-center text-sm text-red-500">Something went wrong. Try again.</p>
             <button onClick={() => setStatus('idle')}
-              className="w-full py-3 border border-border rounded-xl text-sm font-medium">Try Again</button>
+              className="w-full py-3 border border-border rounded-xl text-sm font-medium">{l('Try Again','حاولي تاني')}</button>
           </div>
         )}
       </div>

@@ -6,6 +6,7 @@
 
 'use client'
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { usePathname, useRouter } from 'next/navigation'
 import { Home, Calendar, Compass, BookOpen, User } from 'lucide-react'
 
@@ -18,10 +19,11 @@ const NAV_ITEMS = [
 ]
 
 export function BottomNav({ activePage }: { activePage?: string } = {}) {
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const pathname = usePathname()
   const router   = useRouter()
 
-  const activeId = activePage ?? (NAV_ITEMS.find(item =>
+  const activeId = activePage ?? (/^\/(retreats|reviews)/.test(pathname) ? "explore" : null) ?? (NAV_ITEMS.find(item =>
     item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
   )?.id ?? 'home')
 
@@ -32,20 +34,20 @@ export function BottomNav({ activePage }: { activePage?: string } = {}) {
           const isActive = activeId === id
           return (
             <button
-              key={id}
+              key={id} aria-current={isActive?"page":undefined}
               onClick={() => {
                 // replace بدل push — بيمنع تراكم الـ back stack
-                if (!isActive) router.replace(href)
+                if (pathname !== href) router.replace(href)
               }}
-              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all min-w-[52px] ${
+              className={`flex flex-col items-center gap-1 px-0 flex-1 py-1.5 rounded-xl transition-all min-w-[52px] ${
                 isActive
-                  ? 'text-[#006D77]'
+                  ? 'text-[#006D77] bg-[#E0EEF0]'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Icon className={`w-5 h-5 transition-all ${isActive ? 'scale-110' : ''}`} />
               <span className={`text-[10px] font-medium ${isActive ? 'font-semibold' : ''}`}>
-                {label}
+                {ar?({home:'الرئيسية',schedule:'الجدول',explore:'استكشف',bookings:'حجوزاتي',profile:'حسابي'} as Record<string,string>)[id]:label}
               </span>
               {isActive && (
                 <span className="w-1 h-1 rounded-full bg-[#006D77] -mt-0.5" />

@@ -1,5 +1,6 @@
 'use client'
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { UserMenu } from './user-menu'
@@ -7,6 +8,7 @@ import { SideMenu } from './side-menu'
 import { getCurrentUser } from '@/lib/auth'
 
 export function TopBar() {
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const [firstName, setFirstName] = useState('')
   const [avatarUrl, setAvatarUrl]  = useState('')
 
@@ -20,9 +22,9 @@ export function TopBar() {
 
   const greeting = (() => {
     const h = new Date().getHours()
-    if (h < 12) return 'Good morning'
-    if (h < 18) return 'Good afternoon'
-    return 'Good evening'
+    if (h < 12) return l('Good morning','صباح الخير')
+    if (h < 18) return l('Good afternoon','مساء الخير')
+    return l('Good evening','مساء الخير')
   })()
 
   const initials = firstName.slice(0, 1).toUpperCase()
@@ -49,8 +51,8 @@ export function TopBar() {
         {/* Text */}
         <div>
           <p className="text-[11px] text-muted-foreground leading-none">{greeting}</p>
-          <h1 className="text-base font-bold text-foreground mt-0.5 leading-tight">
-            {firstName || 'Welcome'} 👋
+          <h1 className="text-base font-bold text-foreground mt-0.5 leading-tight break-all">
+            {firstName || l('Welcome','أهلًا')} 👋
           </h1>
         </div>
       </div>

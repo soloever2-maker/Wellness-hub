@@ -1,3 +1,4 @@
+import { MemberLocale } from '@/components/member-locale'
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <PWAInit />
         <AppUpdateBanner />
         <AuthGuard>
-          {children}
+          <MemberLocale>{children}</MemberLocale>
           <BackHandler />
           <DobGate />
           {process.env.NODE_ENV === 'production' && <Analytics />}

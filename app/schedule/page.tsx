@@ -6,6 +6,7 @@
 
 'use client'
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
 import Link from 'next/link'
@@ -16,7 +17,7 @@ import { supabase } from '@/lib/supabase'
 type Session = {
   id: string
   start_time: string
-  60: number
+  end_time: string
   max_capacity: number
   booked_count: number
   class_type: { name: string; color: string }
@@ -50,6 +51,7 @@ function getWeekDates(offset: number) {
 
 export default function SchedulePage() {
   const [weekOffset, setWeekOffset] = useState(0)
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const [selectedDay, setSelectedDay] = useState(new Date().getDay() === 6 ? 0 : ((new Date().getDay() + 1) % 7))
   const [sessions, setSessions] = useState<Session[]>([])
   const [loading, setLoading] = useState(true)
@@ -148,10 +150,11 @@ export default function SchedulePage() {
     fetchWeek()
   }, [weekOffset])
 
+  const [openOnly,setOpenOnly]=useState(false)
   const selectedDate = weekDates[selectedDay]
   const daySessions = sessions.filter(s => {
     const d = new Date(s.start_time)
-    return d.toDateString() === selectedDate?.toDateString()
+    return d.toDateString() === selectedDate?.toDateString() && (!openOnly || (d.getTime()>Date.now() && s.max_capacity>s.booked_count && !(bookersBySession[s.id]||[]).some(b=>b.id===currentUserId)))
   })
 
   const weekLabel = `${weekDates[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${weekDates[6].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
@@ -162,7 +165,7 @@ export default function SchedulePage() {
       {/* Header */}
       <div className="sticky top-14 z-10 bg-background border-b border-border px-4 py-4">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-xl font-bold text-foreground">Schedule</h1>
+          <h1 className="text-xl font-bold text-foreground">{l('Schedule','جدول الحصص')}</h1>
           <div className="flex items-center gap-2">
             <button onClick={() => setWeekOffset(w => w - 1)}
               className="w-8 h-8 rounded-full bg-white border border-border flex items-center justify-center">
@@ -183,14 +186,14 @@ export default function SchedulePage() {
             const isToday = date?.toDateString() === new Date().toDateString()
             const hasSessions = sessions.some(s => new Date(s.start_time).toDateString() === date?.toDateString())
             return (
-              <button key={day} onClick={() => setSelectedDay(i)}
+              <button key={day} aria-pressed={selectedDay===i} onClick={() => setSelectedDay(i)}
                 className={`flex-1 flex flex-col items-center py-2 rounded-xl transition-all ${
                   selectedDay === i
                     ? 'bg-[#006D77] text-white'
                     : 'text-foreground hover:bg-muted/40'
                 }`}
               >
-                <span className="text-[10px] font-medium">{day}</span>
+                <span className="text-[10px] font-medium">{ar?['سبت','أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة'][i]:day}</span>
                 <span className={`text-sm font-bold mt-0.5 ${isToday && selectedDay !== i ? 'text-[#B8612A]' : ''}`}>
                   {date?.getDate()}
                 </span>
@@ -203,6 +206,7 @@ export default function SchedulePage() {
         </div>
       </div>
 
+      <label className="member-filter"><input type="checkbox" checked={openOnly} onChange={e=>setOpenOnly(e.target.checked)}/>{l('Open spots only','المتاح فقط')} <span aria-live="polite">{loading?'…':daySessions.length}</span></label>
       {/* Sessions */}
       <div className="px-4 pt-4 space-y-3">
         {loading ? (
@@ -214,8 +218,8 @@ export default function SchedulePage() {
             <div className="w-16 h-16 rounded-full bg-[#E0EEF0] flex items-center justify-center mb-3">
               <Calendar className="w-8 h-8 text-[#006D77]/40" />
             </div>
-            <p className="text-sm font-medium text-foreground">No classes today</p>
-            <p className="text-xs text-muted-foreground mt-1">Try another day</p>
+            <p className="text-sm font-medium text-foreground">{openOnly?l('No open spots','مفيش أماكن متاحة'):l('No classes this day','مفيش حصص في اليوم ده')}</p>
+            <p className="text-xs text-muted-foreground mt-1">{l('Try another day','جرّبي يوم تاني')}</p>{openOnly&&<button className="member-action" onClick={()=>setOpenOnly(false)}>{l('Show all classes','كل الحصص')}</button>}
           </div>
         ) : (
           daySessions.map(s => {
@@ -260,7 +264,7 @@ export default function SchedulePage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-foreground text-sm">{name}</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">{time} · 60 min</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{time}{s.end_time && new Date(s.end_time)>new Date(s.start_time) ? ' · '+Math.round((Date.parse(s.end_time)-Date.parse(s.start_time))/60000)+l(' min',' دقيقة'):''}</p>
                       <p className="text-xs text-muted-foreground">{(s as any).instructor_name || 'Enjy Gebril'}</p>
                     </div>
                     <div className="text-right flex-shrink-0">
@@ -273,7 +277,7 @@ export default function SchedulePage() {
                           ? 'bg-[#EDD7C9]/40 text-[#B8612A]'
                           : 'bg-[#E0EEF0] text-[#006D77]'
                       }`}>
-                        {isPast ? 'Ended' : isFull ? 'Full' : `${spotsLeft} spots`}
+                        {isPast ? l('Ended','انتهت') : iAmIn ? l('Booked','محجوزة') : isFull ? l('Full','مكتملة') : spotsLeft+l(' spots',' متاح')}
                       </span>
                     </div>
                   </div>

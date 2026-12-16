@@ -4,7 +4,9 @@
 // Standalone page (moved out of Explore). Opened from the glowing
 // "Retreats ✨" item in the user menu.
 
+import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState, useEffect } from 'react'
+import {getCurrentUser} from '@/lib/auth'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft, MapPin, Calendar, ChevronRight, Loader2 } from 'lucide-react'
@@ -24,9 +26,24 @@ type Retreat = {
 }
 
 export default function RetreatsPage() {
+  const {ar,l,toggle:toggleLanguage}=useMemberLanguage()
   const [retreats, setRetreats] = useState<Retreat[]>([])
   const [loading, setLoading] = useState(true)
 
+  const [owner,setOwner]=useState('')
+  const [saved,setSaved]=useState<string[]>([])
+  const [failed,setFailed]=useState(false)
+  useEffect(()=>{
+    getCurrentUser().then(u=>{
+      if(!u)return
+      const key=memberKey(u.id,'retreats')
+      setOwner(key);setSaved(readLocal<string[]>(key,[]))
+    })
+  },[])
+  function bookmark(id:string){
+    const list=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id]
+    if(writeLocal(owner,list)){setSaved(list);setFailed(false)}else setFailed(true)
+  }
   useEffect(() => {
     supabase
       .from('retreats')
@@ -48,7 +65,7 @@ export default function RetreatsPage() {
           <Link href="/" className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center">
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <h1 className="text-xl font-bold text-foreground">Retreats 🌍</h1>
+          <h1 className="text-xl font-bold text-foreground">{l('Retreats 🌍','الرحلات 🌍')}</h1>
         </div>
       </div>
 
@@ -62,12 +79,12 @@ export default function RetreatsPage() {
             <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
               <MapPin className="w-6 h-6 text-muted-foreground" />
             </div>
-            <p className="font-semibold text-foreground">No upcoming retreats</p>
+            <p className="font-semibold text-foreground">{l('No upcoming retreats','مفيش رحلات قريبة')}</p>
             <p className="text-sm text-muted-foreground">Check back soon for new retreat announcements.</p>
           </div>
         ) : (
           retreats.map(r => (
-            <Link key={r.id} href={`/retreats/${r.id}`}>
+            <section key={r.id}><Link href={`/retreats/${r.id}`}>
               <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform">
                 {r.cover_image ? (
                   <div className="relative h-44 w-full">
@@ -101,17 +118,19 @@ export default function RetreatsPage() {
                       {r.price ? `EGP ${r.price.toLocaleString()}` : 'Price TBA'}
                     </span>
                     <div className="flex items-center gap-1 text-xs text-[#006D77] font-medium">
-                      View Details <ChevronRight className="w-3.5 h-3.5" />
+                      {l('View Details','عرض التفاصيل')} <ChevronRight className="w-3.5 h-3.5" />
                     </div>
                   </div>
                 </div>
               </div>
             </Link>
+            {owner&&<button className="member-action" aria-pressed={saved.includes(r.id)} onClick={()=>bookmark(r.id)}>{saved.includes(r.id)?l('Saved · Remove','محفوظة · إزالة'):l('Save on this device','حفظ على الجهاز')}</button>}
+            {failed&&<p role="alert">{l('Could not save changes','تعذّر الحفظ')}</p>}</section>
           ))
         )}
       </div>
 
-      <BottomNav />
+      <BottomNav activePage="explore" />
     </main>
   )
 }

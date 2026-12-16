@@ -1,3 +1,5 @@
+'use client'
+import {useMemberLanguage} from '@/components/member-locale'
 // ============================================================
 // انسخ الملف ده فوق القديم في المسار ده:
 //   components/quick-actions.tsx
@@ -8,6 +10,7 @@ import Link from 'next/link'
 import { Calendar, Package, MessageCircle, Tag, Sparkles } from 'lucide-react'
 
 export function QuickActions() {
+  const {l}=useMemberLanguage()
   return (
     <div className="space-y-2.5">
 
@@ -19,7 +22,7 @@ export function QuickActions() {
         <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
           <Calendar className="w-4 h-4 text-white" />
         </div>
-        Book a Class
+        {l('Book a Class','احجزي حصة')}
       </Link>
 
       {/* Secondary — 2x2 grid */}
@@ -27,12 +30,12 @@ export function QuickActions() {
         <Link href="/my-package"
           className="flex flex-col items-center justify-center gap-1.5 py-3.5 bg-white border border-[#006D77]/20 text-[#006D77] rounded-2xl font-semibold text-xs hover:bg-[#E0EEF0] active:scale-[0.97] transition-all shadow-sm">
           <Package className="w-4 h-4" />
-          My Package
+          {l('My Package','باقتي')}
         </Link>
         <Link href="/packages"
           className="flex flex-col items-center justify-center gap-1.5 py-3.5 bg-white border border-[#B8612A]/25 text-[#B8612A] rounded-2xl font-semibold text-xs hover:bg-[#B8612A]/5 active:scale-[0.97] transition-all shadow-sm">
           <Tag className="w-4 h-4" />
-          Packages
+          {l('Packages','الباقات')}
         </Link>
         <Link href="/prepare"
           className="flex flex-col items-center justify-center gap-1.5 py-3.5 bg-white border border-[#B8612A]/25 text-[#B8612A] rounded-2xl font-semibold text-xs hover:bg-[#B8612A]/5 active:scale-[0.97] transition-all shadow-sm">
@@ -42,7 +45,7 @@ export function QuickActions() {
         <a href="https://wa.me/201063751653" target="_blank" rel="noopener noreferrer"
           className="flex flex-col items-center justify-center gap-1.5 py-3.5 bg-white border border-[#25D366]/25 text-[#1a9e4a] rounded-2xl font-semibold text-xs hover:bg-[#25D366]/5 active:scale-[0.97] transition-all shadow-sm">
           <MessageCircle className="w-4 h-4" />
-          Contact
+          {l('Contact','تواصلي معانا')}
         </a>
       </div>
 

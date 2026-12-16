@@ -1,4 +1,6 @@
 'use client'
+import {useMemberLanguage} from '@/components/member-locale'
+
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
@@ -15,6 +17,7 @@ type ClientPackage = {
 }
 
 export function PackageCard() {
+  const {l}=useMemberLanguage()
   const [pkg, setPkg] = useState<ClientPackage | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -52,8 +55,8 @@ export function PackageCard() {
               <Package className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">No Active Package</h2>
-              <p className="text-sm text-white/80 mt-1">Tap to browse packages & start booking</p>
+              <h2 className="text-lg font-bold">{l('No Active Package','مفيش باقة نشطة')}</h2>
+              <p className="text-sm text-white/80 mt-1">{l('Tap to browse packages & start booking','اضغطي لعرض الباقات وبدء الحجز')}</p>
             </div>
           </div>
         </div>
