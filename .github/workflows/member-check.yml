@@ -26,4 +26,5 @@ jobs:
         run: |
           npx tsc --noEmit --pretty false > "$RUNNER_TEMP/report" || true
           grep -E '^(app/(class|profile|notifications|reviews|schedule|explore|retreats|bookings|my-package)/page|app/layout|components/(member-locale|bottom-nav|top-bar|next-booking-card|package-card|quick-actions|bookings/bookings-tab-switcher))\.tsx' "$RUNNER_TEMP/report" | head -50 || true
-      - run: npm run build
+      - name: Build Next.js with test configuration
+        run: npm run build
