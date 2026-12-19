@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { MemberLocale } from '@/components/member-locale'
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
@@ -50,9 +51,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <FloatingBg />
         <PWAInit />
         <AppUpdateBanner />
+        <Suspense fallback={null}><BackHandler /></Suspense>
         <AuthGuard>
           <MemberLocale>{children}</MemberLocale>
-          <BackHandler />
           <DobGate />
           {process.env.NODE_ENV === 'production' && <Analytics />}
         </AuthGuard>

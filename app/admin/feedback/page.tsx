@@ -225,7 +225,7 @@ export default function AdminFeedbackPage() {
         </div>
       )}
 
-      <AdminBottomNav />
+      <AdminBottomNav activePage="more" />
     </main>
   )
 }

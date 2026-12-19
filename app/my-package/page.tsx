@@ -5,6 +5,7 @@ import {useMemberLanguage} from '@/components/member-locale'
 import { useState, useEffect } from 'react'
 import { ArrowLeft, Snowflake, RefreshCw, Check, X, Calendar, Package, CheckCircle, Loader2, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
+import { BackLink } from '@/components/back-link'
 import { BottomNav } from '@/components/bottom-nav'
 import { supabase } from '@/lib/supabase'
 import { getCurrentUser } from '@/lib/auth'
@@ -165,9 +166,9 @@ export default function MyPackagePage() {
   return (
     <main className="bg-background min-h-screen pb-24">
       <div className="sticky top-0 z-10 bg-background border-b border-border px-4 py-4 flex items-center gap-3">
-        <Link href="/" className="w-10 h-10 rounded-full bg-white border border-border flex items-center justify-center">
+        <BackLink fallback="/" className="w-10 h-10 rounded-full bg-white border border-border flex items-center justify-center">
           <ArrowLeft className="w-5 h-5 text-foreground" />
-        </Link>
+        </BackLink>
         <h1 className="text-lg font-semibold text-foreground">{l('My Package','باقتي')}</h1>
       </div>
 

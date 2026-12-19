@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useState, useEffect, useRef } from 'react'
+import { BackLink } from '@/components/back-link'
 import { BottomNav } from '@/components/bottom-nav'
 
 const GALLERY = [
@@ -81,9 +82,9 @@ export default function GalleryPage() {
     <main className="bg-background min-h-screen pb-24">
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-3.5">
         <div className="flex items-center gap-3">
-          <Link href="/" className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center">
+          <BackLink fallback="/" className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center">
             <ArrowLeft className="w-4 h-4" />
-          </Link>
+          </BackLink>
           <div>
             <h1 className="text-lg font-bold text-foreground">Our Studio</h1>
             <p className="text-xs text-muted-foreground">{GALLERY.length} photos</p>

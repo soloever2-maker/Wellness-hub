@@ -28,10 +28,13 @@ export function PWAInit() {
     if (isAndroidShell) return
 
     let newWorker: ServiceWorker | null = null
+    let interval: ReturnType<typeof setInterval> | undefined
+    let disposed = false
 
     navigator.serviceWorker
       .register('/sw.js', { updateViaCache: 'none' })
       .then((reg) => {
+        if (disposed) return
         reg.addEventListener('updatefound', () => {
           newWorker = reg.installing
           newWorker?.addEventListener('statechange', () => {
@@ -41,8 +44,7 @@ export function PWAInit() {
           })
         })
         reg.update().catch(() => {})
-        const interval = setInterval(() => reg.update().catch(() => {}), 5 * 60 * 1000)
-        return () => clearInterval(interval)
+        interval = setInterval(() => reg.update().catch(() => {}), 5 * 60 * 1000)
       })
       .catch(() => {})
 
@@ -76,11 +78,17 @@ export function PWAInit() {
     navigator.serviceWorker.addEventListener('message', handleMessage)
 
     let refreshing = false
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const handleControllerChange = () => {
       if (!refreshing) { refreshing = true; window.location.reload() }
-    })
+    }
+    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange)
 
-    return () => { navigator.serviceWorker.removeEventListener('message', handleMessage) }
+    return () => {
+      disposed = true
+      if (interval) clearInterval(interval)
+      navigator.serviceWorker.removeEventListener('message', handleMessage)
+      navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange)
+    }
   }, [router])
 
   const handleUpdate = () => {

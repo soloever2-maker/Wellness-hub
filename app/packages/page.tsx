@@ -10,6 +10,7 @@
 import { useState, useEffect } from 'react'
 import { ArrowLeft, Calendar, Star, MessageCircle, X, Copy, Check, Banknote, Smartphone } from 'lucide-react'
 import Link from 'next/link'
+import { BackLink } from '@/components/back-link'
 import { BottomNav } from '@/components/bottom-nav'
 import { TopBar } from '@/components/top-bar'
 import { supabase } from '@/lib/supabase'
@@ -208,9 +209,9 @@ export default function PackagesPage() {
     <main className="bg-background min-h-screen pb-24">
       <TopBar />
       <div className="sticky top-14 z-10 bg-background border-b border-border px-4 py-4 flex items-center gap-3">
-        <Link href="/" className="w-10 h-10 rounded-full bg-white border border-border flex items-center justify-center">
+        <BackLink fallback="/" className="w-10 h-10 rounded-full bg-white border border-border flex items-center justify-center">
           <ArrowLeft className="w-5 h-5 text-foreground" />
-        </Link>
+        </BackLink>
         <h1 className="text-lg font-semibold text-foreground">Packages</h1>
       </div>
 

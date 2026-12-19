@@ -320,7 +320,7 @@ export default function AdminTipsPage() {
         </div>
       )}
 
-      <AdminBottomNav />
+      <AdminBottomNav activePage="more" />
     </main>
   )
 }

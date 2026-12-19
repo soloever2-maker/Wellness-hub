@@ -1,4 +1,5 @@
 'use client'
+import { goBackInApp } from '@/components/back-handler'
 
 import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
@@ -139,7 +140,7 @@ export default function RetreatPage() {
 
         {/* Back */}
         <button
-          onClick={() => router.push('/retreats')}
+          onClick={() => goBackInApp(router, '/retreats')}
           className="absolute top-12 left-4 w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center"
         >
           <ArrowLeft className="w-5 h-5 text-white" />

@@ -9,6 +9,7 @@ import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/mem
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Star, PenLine, Loader2 } from 'lucide-react'
+import { BackLink } from '@/components/back-link'
 import { BottomNav } from '@/components/bottom-nav'
 import { supabase } from '@/lib/supabase'
 
@@ -48,9 +49,9 @@ export default function ClientsReviewsPage() {
       {/* Header */}
       <div className="sticky top-0 z-10 bg-background border-b border-border px-4 py-4">
         <div className="flex items-center gap-3">
-          <Link href="/" className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center">
+          <BackLink fallback="/" className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center">
             <ArrowLeft className="w-4 h-4" />
-          </Link>
+          </BackLink>
           <h1 className="text-xl font-bold text-foreground">Clients Reviews ⭐</h1>
         </div>
       </div>

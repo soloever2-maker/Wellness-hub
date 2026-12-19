@@ -68,6 +68,7 @@ export function UserMenu({ variant = 'client', showNotifications = true }: UserM
       {showNotifications && (
         <Link
           href="/notifications"
+          aria-label="Notifications"
           className="w-10 h-10 rounded-full bg-white border border-border flex items-center justify-center hover:bg-muted transition-colors relative"
         >
           <Bell className="w-5 h-5 text-foreground" />
@@ -84,6 +85,8 @@ export function UserMenu({ variant = 'client', showNotifications = true }: UserM
       <div ref={menuRef} className="relative">
         <button
           onClick={() => setOpen(!open)}
+          aria-label="Account menu"
+          aria-expanded={open}
           className="flex items-center gap-1.5 bg-white border border-border rounded-full pl-1 pr-2 py-1 hover:bg-muted transition-colors"
         >
           <div className="w-8 h-8 rounded-full bg-[#E0EEF0] flex items-center justify-center">

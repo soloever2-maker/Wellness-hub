@@ -1,4 +1,5 @@
 'use client'
+import { BackLink } from '@/components/back-link'
 
 import {useMemberLanguage,memberKey,readLocal,writeLocal} from '@/components/member-locale'
 import { useState, useEffect } from 'react'
@@ -91,9 +92,9 @@ export default function NotificationsPage() {
     <main className="bg-background min-h-screen pb-8">
       <div className="sticky top-0 z-10 bg-background border-b border-border px-4 py-4">
         <div className="flex items-center gap-3">
-          <Link href={isAdmin ? '/admin' : '/'} className="w-10 h-10 rounded-full bg-white border border-border flex items-center justify-center">
+          <BackLink fallback={isAdmin ? '/admin' : '/'} className="w-10 h-10 rounded-full bg-white border border-border flex items-center justify-center">
             <ArrowLeft className="w-5 h-5 text-foreground" />
-          </Link>
+          </BackLink>
           <h1 className="text-lg font-bold text-foreground">{l('Notifications','الإشعارات')}</h1>
         </div>
       </div>

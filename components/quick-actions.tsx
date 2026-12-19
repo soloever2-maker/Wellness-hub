@@ -7,7 +7,7 @@ import {useMemberLanguage} from '@/components/member-locale'
 // ============================================================
 
 import Link from 'next/link'
-import { Calendar, Package, MessageCircle, Tag, Sparkles } from 'lucide-react'
+import { Calendar, Package, MessageCircle, Tag, Sparkles, MapPin, HeartHandshake, Star } from 'lucide-react'
 
 export function QuickActions() {
   const {l}=useMemberLanguage()
@@ -48,6 +48,21 @@ export function QuickActions() {
           {l('Contact','تواصلي معانا')}
         </a>
       </div>
+
+      <section aria-labelledby="discover-heading" className="pt-3">
+        <h2 id="discover-heading" className="text-lg font-bold text-foreground mb-2">{l('Explore with Enjy','اكتشفي مع إنجي')}</h2>
+        <div className="grid gap-2">
+          <Link href="/explore?tab=private" className="flex items-center gap-3 rounded-2xl bg-white border border-border p-4 text-foreground">
+            <HeartHandshake className="w-5 h-5 text-[#006D77]" aria-hidden="true" /><span className="font-semibold">{l('Private sessions','جلسات خاصة')}</span>
+          </Link>
+          <Link href="/retreats" className="flex items-center gap-3 rounded-2xl bg-white border border-border p-4 text-foreground">
+            <MapPin className="w-5 h-5 text-[#B8612A]" aria-hidden="true" /><span className="font-semibold">{l('Retreats','الرحلات')}</span>
+          </Link>
+          <Link href="/reviews" className="flex items-center gap-3 rounded-2xl bg-white border border-border p-4 text-foreground">
+            <Star className="w-5 h-5 text-[#B8612A]" aria-hidden="true" /><span className="font-semibold">{l('Community reviews','آراء المشتركات')}</span>
+          </Link>
+        </div>
+      </section>
 
     </div>
   )

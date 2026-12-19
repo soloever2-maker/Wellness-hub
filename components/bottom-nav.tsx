@@ -37,7 +37,7 @@ export function BottomNav({ activePage }: { activePage?: string } = {}) {
               key={id} aria-current={isActive?"page":undefined}
               onClick={() => {
                 // replace بدل push — بيمنع تراكم الـ back stack
-                if (pathname !== href) router.replace(href)
+                if (pathname !== href) router.push(href)
               }}
               className={`flex flex-col items-center gap-1 px-0 flex-1 py-1.5 rounded-xl transition-all min-w-[52px] ${
                 isActive

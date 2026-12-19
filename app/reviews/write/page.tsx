@@ -1,4 +1,5 @@
 'use client'
+import { goBackInApp } from '@/components/back-handler'
 
 // ── Review Your Class ──────────────────────────────────────────
 // Standalone page (moved out of Explore). Opened from the
@@ -100,7 +101,7 @@ export default function WriteReviewPage() {
       <div className="sticky top-0 z-10 bg-background border-b border-border px-4 py-4">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => { if (window.history.length > 1) router.back(); else router.push('/') }}
+            onClick={() => goBackInApp(router, '/reviews')}
             className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center"
           >
             <ArrowLeft className="w-4 h-4" />
